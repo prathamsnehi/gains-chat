@@ -39,6 +39,9 @@
 		A10000000000000000000022 /* ChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* ChatStore.swift */; };
 		A10000000000000000000023 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* ChatView.swift */; };
 		A10000000000000000000024 /* ComposerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* ComposerBar.swift */; };
+		A100000000000000000000B4 /* VoiceSpectrumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B5 /* VoiceSpectrumView.swift */; };
+		A100000000000000000000B6 /* VoiceSpectrumSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B7 /* VoiceSpectrumSurface.swift */; };
+		A100000000000000000000B8 /* VoiceSpectrum.metal in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B9 /* VoiceSpectrum.metal */; };
 		A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* CoreMLIntentScorer.swift */; };
 		A10000000000000000000026 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* EmptyStateView.swift */; };
 		A10000000000000000000027 /* GainsChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* GainsChatApp.swift */; };
@@ -78,6 +81,9 @@
 		A10000000000000000000007 /* ChatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000008 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		A10000000000000000000009 /* ComposerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerBar.swift; sourceTree = "<group>"; };
+		A100000000000000000000B5 /* VoiceSpectrumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSpectrumView.swift; sourceTree = "<group>"; };
+		A100000000000000000000B7 /* VoiceSpectrumSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSpectrumSurface.swift; sourceTree = "<group>"; };
+		A100000000000000000000B9 /* VoiceSpectrum.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = VoiceSpectrum.metal; sourceTree = "<group>"; };
 		A1000000000000000000000A /* CoreMLIntentScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLIntentScorer.swift; sourceTree = "<group>"; };
 		A1000000000000000000000B /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		A1000000000000000000000C /* GainsChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatApp.swift; sourceTree = "<group>"; };
@@ -146,6 +152,9 @@
 				A10000000000000000000082 /* ChatTranscript.swift */,
 				A10000000000000000000008 /* ChatView.swift */,
 				A10000000000000000000009 /* ComposerBar.swift */,
+				A100000000000000000000B9 /* VoiceSpectrum.metal */,
+				A100000000000000000000B7 /* VoiceSpectrumSurface.swift */,
+				A100000000000000000000B5 /* VoiceSpectrumView.swift */,
 				A10000000000000000000012 /* LogConfirmation.swift */,
 			);
 			path = Chat;
@@ -355,6 +364,9 @@
 				A10000000000000000000022 /* ChatStore.swift in Sources */,
 				A10000000000000000000023 /* ChatView.swift in Sources */,
 				A10000000000000000000024 /* ComposerBar.swift in Sources */,
+				A100000000000000000000B4 /* VoiceSpectrumView.swift in Sources */,
+				A100000000000000000000B6 /* VoiceSpectrumSurface.swift in Sources */,
+				A100000000000000000000B8 /* VoiceSpectrum.metal in Sources */,
 				A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */,
 				A10000000000000000000026 /* EmptyStateView.swift in Sources */,
 				A10000000000000000000027 /* GainsChatApp.swift in Sources */,
