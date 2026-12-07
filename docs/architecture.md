@@ -10,7 +10,7 @@ An exercise page leads with the estimated 1RM, a sentence for the selected range
 
 Bodyweight is a page of readings, reached from Log and from Settings. Each save keeps the current value and appends a sample. Factored lifts still snapshot the current value into the set.
 
-A log is parsed and saved before any network call. The Core ML model `IntentRouter` only decides whether the text is a log or a question. A message that already contains an exercise, a weight, and a rep count is a log even if the model disagrees. Questions call Hosting `/chat` with an App Check token and the lifts the phone already selected. The function asks TokenRouter to phrase an answer from those records. It does not write CloudKit.
+A log is parsed and saved before any network call. The Core ML model `IntentRouter` only decides whether the text is a log or a question. A message that already contains an exercise, a weight, and a rep count is a log even if the model disagrees. Questions call Hosting `/chat` with the lifts the phone already selected. Debug builds omit the App Check token. Release builds still send one. The function asks TokenRouter to phrase an answer from those records. It does not write CloudKit.
 
 ```text
 composer → on-device router

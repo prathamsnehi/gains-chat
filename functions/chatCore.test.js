@@ -24,25 +24,24 @@ function response() {
   };
 }
 
-test("App Check is required before TokenRouter is called", async () => {
-  assert.equal(chatOptions.enforceAppCheck, true);
+test("a question reaches TokenRouter without an App Check token", async () => {
+  assert.equal(chatOptions.enforceAppCheck, false);
   let called = false;
   const res = response();
   await handleChat(
-    { method: "POST", body: { text: "what did I bench" }, headers: {} },
+    { method: "POST", body: { text: "what did I bench", lifts: [] }, headers: {} },
     res,
     {
       apiKey: "secret",
       model: "openai/gpt-5-mini",
       fetch: async () => {
         called = true;
-        throw new Error("should not be called");
+        return { ok: true, json: async () => ({ choices: [{ message: { content: "No matching lifts." } }] }) };
       },
     },
   );
-  assert.equal(called, false);
-  assert.equal(res.statusCode, 401);
-  assert.equal(res.body.error, "App Check required.");
+  assert.equal(called, true);
+  assert.equal(res.statusCode, 200);
 });
 
 test("a question is sent to TokenRouter with only the supplied lifts", async () => {

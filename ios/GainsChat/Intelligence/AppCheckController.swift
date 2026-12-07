@@ -8,6 +8,9 @@ final class AppCheckController: NSObject, AppCheckProviderFactory {
     private var isConfigured = false
 
     func prepare() -> Bool {
+        #if DEBUG
+        return true
+        #else
         if isConfigured { return FirebaseApp.app() != nil }
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else {
             return false
@@ -16,9 +19,13 @@ final class AppCheckController: NSObject, AppCheckProviderFactory {
         FirebaseApp.configure()
         isConfigured = true
         return true
+        #endif
     }
 
     func token() async throws -> String {
+        #if DEBUG
+        return ""
+        #else
         try await withCheckedThrowingContinuation { continuation in
             AppCheck.appCheck().token(forcingRefresh: false) { token, error in
                 if let token {
@@ -28,6 +35,7 @@ final class AppCheckController: NSObject, AppCheckProviderFactory {
                 }
             }
         }
+        #endif
     }
 
     nonisolated func createProvider(with app: FirebaseApp) -> AppCheckProvider? {

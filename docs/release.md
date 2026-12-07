@@ -19,6 +19,6 @@ firebase functions:secrets:set TOKENROUTER_API_KEY
 firebase deploy --only functions,hosting
 ```
 
-After deploy, `GET /privacy-policy` on the Hosting site returns the preserved policy and `HEAD /privacy-policy` returns an empty body. `POST /chat` without an App Check token is rejected. The previous Cloud Functions `api` URL is not updated by this repository. Point the App Store privacy link at the Hosting `/privacy-policy` URL when you deploy.
+After deploy, `GET /privacy-policy` on the Hosting site returns the preserved policy and `HEAD /privacy-policy` returns an empty body. `POST /chat` does not require an App Check token. The previous Cloud Functions `api` URL is not updated by this repository. Point the App Store privacy link at the Hosting `/privacy-policy` URL when you deploy.
 
 Do not delete the TokenRouter secret from the Firebase project as part of a code change.

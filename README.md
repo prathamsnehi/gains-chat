@@ -1,6 +1,6 @@
 # Gains Chat
 
-Gains Chat is an iPhone lifting log. Single-set shorthand works offline. With permission, the assistant uses TokenRouter through an App Check-protected Firebase function.
+Gains Chat is an iPhone lifting log. Single-set shorthand works offline. With permission, the assistant uses TokenRouter through a Firebase function. Debug builds do not use App Check.
 
 - `ios/`: the SwiftUI app and the `GainsCore` package. Open `ios/GainsChat.xcodeproj`.
 - `functions/`: the `chat` Cloud Function.
