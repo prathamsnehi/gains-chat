@@ -99,13 +99,14 @@ test("the prompt refuses to treat missing records as another exercise", () => {
 
 test("the preserved privacy policy is what Hosting will serve", () => {
   const policy = fs.readFileSync(
-    path.join(__dirname, "../public/privacy-policy.html"),
+    path.join(__dirname, "../hosting/public/privacy-policy.html"),
     "utf8",
   );
   const firebase = JSON.parse(
-    fs.readFileSync(path.join(__dirname, "../../firebase.json"), "utf8"),
+    fs.readFileSync(path.join(__dirname, "../firebase.json"), "utf8"),
   );
   assert.match(policy, /Privacy Policy for Gains Chat/);
+  assert.equal(firebase.functions[0].source, "functions");
   assert.equal(firebase.hosting.public, "hosting/public");
   assert.equal(firebase.hosting.cleanUrls, true);
   assert.deepEqual(firebase.hosting.rewrites, [

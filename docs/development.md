@@ -23,7 +23,7 @@ That rewrites `GainsCore/Sources/GainsCore/IntentWeights.swift` and `GainsChat/I
 Function tests:
 
 ```sh
-node --test hosting/functions/*.test.js
+node --test functions/*.test.js
 ```
 
 GitHub Actions runs those two checks on Linux. A separate job on a Mac builds `ios/GainsChat.xcodeproj` for the iOS Simulator with signing turned off, and runs `swift test` with the Xcode toolchain. That job does not archive or sign for a device. A signed archive still needs the team certificate on a Mac.

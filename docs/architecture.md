@@ -18,4 +18,4 @@ composer → on-device router
   question → local snippets → Hosting /chat → TokenRouter
 ```
 
-Firebase is Hosting plus one function. The project is `gains-chat`. `firebase.json` points `functions.source` at `hosting/functions` and `hosting.public` at `hosting/public`. The privacy policy is the static file `hosting/public/privacy-policy.html`, served at `/privacy-policy`.
+The Firebase project is `gains-chat`. `functions/` is the `chat` function. `hosting/` is the public website, which is not in this repo yet. `firebase.json` points `functions.source` at `functions` and `hosting.public` at `hosting/public`. The privacy policy is the static file `hosting/public/privacy-policy.html`, served at `/privacy-policy`.

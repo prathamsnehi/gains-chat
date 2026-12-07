@@ -1,6 +1,6 @@
 # Release
 
-This repository builds the native app and the Hosting function. A release is still an operator step. Do not treat a green `swift test` run as a signed-device acceptance.
+This repository builds the native app and the chat function in `functions/`. `hosting/` is the public website, which is not in this repo yet. A release is still an operator step. Do not treat a green `swift test` run as a signed-device acceptance.
 
 ## Archive
 
@@ -12,7 +12,7 @@ On a signed iPhone, log `bp 155 5` in airplane mode and confirm the set appears 
 
 Deploy the development schema before a TestFlight build if the new `Exercise` and `Lift` record types are not already in the production container. Existing `CloudRecord` rows on a phone that already has the previous build are imported once. A reinstall does not replay that SQLite file.
 
-## Hosting
+## Function and site
 
 ```sh
 firebase functions:secrets:set TOKENROUTER_API_KEY
