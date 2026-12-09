@@ -3,10 +3,20 @@ import SwiftUI
 struct ChatTranscript: View {
     @ObservedObject var chat: ChatStore
     @ObservedObject var training: TrainingStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         if chat.messages.isEmpty {
             VStack(spacing: 10) {
-                Image(systemName: "figure.strengthtraining.traditional").font(.largeTitle).foregroundStyle(.secondary)
+                ZStack {
+                    if !reduceMotion {
+                        AsciiPulseView(style: .ambient, reduceMotion: false)
+                            .frame(width: 140, height: 96)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    Image(systemName: "figure.strengthtraining.traditional").font(.largeTitle).foregroundStyle(.secondary)
+                }
                 Text("Log a top set").font(.title2.bold())
                 Text("Try “bp 155 5” or ask about your progress.").font(.subheadline).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -16,9 +26,6 @@ struct ChatTranscript: View {
                     LazyVStack(alignment: .leading, spacing: 18) {
                         ForEach(chat.messages) { message in
                             ChatMessageRow(message: message, training: training, chat: chat).id(message.id)
-                        }
-                        if let activity = chat.activity {
-                            HStack { ProgressView(); Text(activity).font(.footnote).foregroundStyle(.secondary) }
                         }
                         Color.clear.frame(height: 1).id("bottom")
                     }.padding()

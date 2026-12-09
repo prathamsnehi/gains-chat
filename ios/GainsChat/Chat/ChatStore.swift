@@ -5,6 +5,7 @@ import GainsCore
 final class ChatStore: ObservableObject {
     @Published private(set) var messages: [ChatMessage]
     @Published private(set) var activity: String?
+    private var freshRecordIDs: Set<String> = []
     @Published var consent: Bool {
         didSet { training.defaults.set(consent, forKey: "onlineAssistant") }
     }
@@ -23,6 +24,7 @@ final class ChatStore: ObservableObject {
         #endif
     }
     private var task: Task<Void, Never>?
+    private var stopRequested = false
     private var waitingFormID: String?
     private var formReply: CheckedContinuation<String, Never>?
 
@@ -51,11 +53,16 @@ final class ChatStore: ObservableObject {
     }
 
     @discardableResult
-    private func append(_ role: ChatMessage.Role, _ text: String, _ attachment: ChatMessage.Attachment? = nil, operation: String? = nil) -> String {
+    private func append(_ role: ChatMessage.Role, _ text: String, _ attachment: ChatMessage.Attachment? = nil, operation: String? = nil, pulse: Bool = false) -> String {
         let message = ChatMessage(id: UUID().uuidString, role: role, text: text, createdAt: .now, attachment: attachment, operationTurn: operation)
+        if pulse { freshRecordIDs.insert(message.id) }
         messages.append(message)
         persist(message)
         return message.id
+    }
+
+    func consumeReveal(_ id: String) -> Bool {
+        freshRecordIDs.remove(id) != nil
     }
 
     private func persist(_ message: ChatMessage) {
@@ -133,7 +140,7 @@ final class ChatStore: ObservableObject {
                     do {
                         let set = try training.apply(command, operationID: turn)
                         mark("committed")
-                        append(.assistant, "", .record(set.id, before: nil), operation: turn)
+                        append(.assistant, "", .record(set.id, before: nil), operation: turn, pulse: true)
                     } catch { append(.assistant, "Couldn’t save that top set.") }
                     return
                 case .clarify(let question):
@@ -173,6 +180,29 @@ final class ChatStore: ObservableObject {
         if consent { startOnline() } else { requestingConsent = true }
     }
 
+    /// Sends a question without trying to parse it as a logged set.
+    @discardableResult
+    func ask(_ raw: String) -> Bool {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard activity == nil, !requestingConsent, !trimmed.isEmpty else { return false }
+        pendingTurn = append(.user, trimmed)
+        if consent { startOnline() } else { requestingConsent = true }
+        return true
+    }
+
+    func declineConsent() {
+        requestingConsent = false
+        guard pendingTurn != nil else { return }
+        pendingTurn = nil
+        append(.assistant, "Kept that on this phone. Allow the online assistant in Settings when you want an answer.")
+    }
+
+    func stop() {
+        guard activity != nil else { return }
+        stopRequested = true
+        task?.cancel()
+    }
+
     func startOnline() {
         requestingConsent = false
         guard consent, let turn = pendingTurn else { return }
@@ -182,10 +212,18 @@ final class ChatStore: ObservableObject {
             return
         }
         started = .now
+        stopRequested = false
         activity = "Working…"
         mark("pending")
         task = Task {
-            defer { activity = nil }
+            defer {
+                let stopped = stopRequested
+                stopRequested = false
+                activity = nil
+                if stopped, messages.last?.role == .user {
+                    append(.assistant, "Stopped.")
+                }
+            }
             do { try await run(turn) }
             catch {
                 if !Task.isCancelled {
@@ -340,7 +378,7 @@ final class ChatStore: ObservableObject {
             if exercise.factorsBodyweight && snapshot == nil { return "Bodyweight is required. Ask the user for it first." }
             let command = LogCommand(exerciseID: exercise.id, name: exercise.name, aliases: exercise.aliases, weight: weight, reps: reps, unit: unit, bodyweightSnapshot: snapshot)
             let saved = try training.apply(command, operationID: turn, date: date ?? .now)
-            append(.assistant, "", .record(saved.id, before: nil), operation: turn)
+            append(.assistant, "", .record(saved.id, before: nil), operation: turn, pulse: true)
             return "Saved set \(saved.id)"
         case "update_set":
             activity = "Updating the weight or reps…"
@@ -350,7 +388,7 @@ final class ChatStore: ObservableObject {
             if let reps = a["reps"] as? Double { updated.reps = reps }
             if let date { updated.performedAt = date }
             try training.update(updated)
-            append(.assistant, "", .record(set.id, before: set), operation: turn)
+            append(.assistant, "", .record(set.id, before: set), operation: turn, pulse: true)
             return "Updated \(updated.id): \(updated.weightText(in: training.unit)) × \(updated.reps)"
         case "delete_set":
             activity = "Removing the top set…"
@@ -363,7 +401,13 @@ final class ChatStore: ObservableObject {
             guard let weight = a["weight"] as? Double else { throw StoreError.unreadableValue }
             try training.save(bodyweight: BodyweightReading(weight: weight, unit: unit))
             let value = OneRepMax.convert(weight, from: unit, to: training.unit).formatted(.number.precision(.fractionLength(0...1)))
-            let confirmation = "Bodyweight saved · \(value) \(training.unit.label)"
+            var confirmation = "Bodyweight saved at \(value) \(training.unit.label)."
+            let series = training.bodyweightSamples.map {
+                SeriesValue(date: $0.recordedAt, value: $0.value(in: training.unit))
+            }
+            if let change = SeriesSummary.make(values: series)?.changeSentence(unitLabel: training.unit.label, comparedWith: "the previous reading") {
+                confirmation += " " + change
+            }
             append(.assistant, confirmation, operation: turn)
             return confirmation
         default: throw StoreError.unreadableValue

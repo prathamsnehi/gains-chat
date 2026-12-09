@@ -19,19 +19,17 @@ struct ChatMessageRow: View {
             VStack(alignment: .leading, spacing: 10) {
                 if !message.text.isEmpty { Text(message.text).textSelection(.enabled) }
                 switch message.attachment {
-                case .record(let id, let before):
+                case .record(let id, _):
                     if let set = training.lifts.first(where: { $0.id == id }) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Label(set.exerciseName, systemImage: "checkmark.circle.fill").font(.headline)
-                            if let before, before.weightText(in: training.unit) != set.weightText(in: training.unit) {
-                                Text("\(before.weightText(in: training.unit)) → \(set.weightText(in: training.unit)) · \(set.reps.formatted()) reps")
-                            } else { Text("\(set.weightText(in: training.unit)) × \(set.reps.formatted())") }
-                            HStack {
-                                Button("Edit") { editing = set }
-                                Button("Undo") { chat.undo(message) }
-                            }.font(.subheadline).buttonStyle(.bordered).disabled(chat.activity != nil)
-                        }.padding().frame(maxWidth: .infinity, alignment: .leading)
-                            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 16))
+                        LoggedSetCard(
+                            set: set,
+                            messageID: message.id,
+                            training: training,
+                            chat: chat,
+                            busy: chat.activity != nil,
+                            edit: { editing = set },
+                            undo: { chat.undo(message) }
+                        )
                     } else { Text("Top set removed").foregroundStyle(.secondary) }
                 case .deleted: Button("Undo") { chat.undo(message) }
                 case .form(let name, let bw):
@@ -46,8 +44,25 @@ struct ChatMessageRow: View {
                     Text(training.exercises.first { $0.id == exercise }?.name ?? "Progress").font(.headline)
                     ExerciseChartCard(range: .constant(range), points: training.points(exercise, range: range), showsRanges: false)
                 case .choices(let options):
-                    ForEach(options, id: \.self) { option in
-                        Button(option) { chat.send(option) }.buttonStyle(.bordered).disabled(chat.activity != nil)
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(options, id: \.self) { option in
+                            Button { chat.send(option) } label: {
+                                HStack(spacing: 8) {
+                                    Text(option)
+                                        .multilineTextAlignment(.leading)
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityHidden(true)
+                                }
+                                .padding(.horizontal, 14)
+                                .frame(maxWidth: .infinity, minHeight: AppMetrics.minimumTap, alignment: .leading)
+                                .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 14))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(chat.activity != nil)
+                        }
                     }
                 case .retry(let turn):
                     if chat.messages.last?.id == message.id {
