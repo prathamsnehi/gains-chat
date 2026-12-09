@@ -7,6 +7,8 @@ struct BodyweightLogView: View {
     @State private var selection: String?
     @State private var draft = ""
     @State private var failure: String?
+    @State private var savePulse = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let points = chartPoints
@@ -30,6 +32,14 @@ struct BodyweightLogView: View {
                         ),
                         unitLabel: training.unit.label
                     )
+                    .overlay {
+                        if savePulse > 0, !reduceMotion {
+                            AsciiPulseView(style: .reveal, reduceMotion: false)
+                                .id(savePulse)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     if points.count > 1 {
                         ProgressChart(points: points, selection: $selection)
                         if let point = points.first(where: { $0.id == selection }) {
@@ -57,7 +67,8 @@ struct BodyweightLogView: View {
                     EmptyStateView(
                         title: "Bodyweight",
                         systemImage: "scalemass",
-                        message: "Save a reading. Exercises that factor bodyweight use the latest one."
+                        message: "Save a reading. Exercises that factor bodyweight use the latest one.",
+                        pulse: true
                     )
                     .frame(maxWidth: .infinity)
                 }
@@ -160,6 +171,7 @@ struct BodyweightLogView: View {
         do {
             try training.save(bodyweight: BodyweightReading(weight: number.doubleValue, unit: training.unit))
             draft = ""
+            savePulse += 1
         } catch {
             failure = "Bodyweight could not be saved."
         }

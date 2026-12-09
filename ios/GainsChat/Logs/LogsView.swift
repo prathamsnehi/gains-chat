@@ -36,7 +36,7 @@ struct LogsView: View {
                     }
                 }
                 if training.exercises.isEmpty {
-                    EmptyStateView(title: "Your exercise log", systemImage: "chart.xyaxis.line", message: "Log your first top set in Chat.")
+                    EmptyStateView(title: "Your exercise log", systemImage: "chart.xyaxis.line", message: "Log your first top set in Chat.", pulse: true)
                     Button("Open Chat", action: openChat)
                 } else if query.isEmpty {
                     if order == .recent, !training.suggested.isEmpty {

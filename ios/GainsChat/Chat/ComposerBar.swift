@@ -10,18 +10,20 @@ struct ComposerBar: View {
     var send: () -> Void
     var stop: () -> Void
     @StateObject private var speech = DraftDictation()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var typingLevel: CGFloat = 0
-    @State private var decayTask: Task<Void, Never>?
+    @State private var typingBeat: UInt = 0
+    private let cornerRadius: CGFloat = 23
 
-    private var spectrumLevel: CGFloat {
-        if speech.active { return max(speech.loudness, 0.45) }
-        return typingLevel
+    private var draftInput: Binding<String> {
+        Binding(get: { text }, set: { draft in
+            guard draft != text else { return }
+            text = draft
+            typingBeat &+= 1
+        })
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TextField("Log a set or ask…", text: $text, axis: .vertical)
+            TextField("Log a set or ask…", text: draftInput, axis: .vertical)
                 .accessibilityIdentifier("chatDraft")
                 .lineLimit(1...5).padding(.horizontal, 8).padding(.top, 6)
             if let status = speech.status {
@@ -52,45 +54,21 @@ struct ComposerBar: View {
         .padding(8)
         .background {
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 23)
+                RoundedRectangle(cornerRadius: cornerRadius)
                     .fill(AppPalette.surface)
-                VoiceSpectrumView(level: spectrumLevel, reduceMotion: reduceMotion)
+                VoiceSpectrumView(
+                    generating: busy,
+                    typingBeat: typingBeat,
+                    voiceLevel: speech.active ? max(0.20, speech.loudness) : 0,
+                    cornerRadius: cornerRadius
+                )
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 23))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .shadow(color: .black.opacity(0.07), radius: 7, y: 2)
-        .onChange(of: text) { _ in noteTyping() }
-        .onChange(of: speech.active) { active in
-            guard !active else { return }
-            typingLevel = max(typingLevel, 0.28)
-            scheduleDecay()
-        }
-        .onDisappear {
-            decayTask?.cancel()
-            speech.stop()
-        }
-    }
-
-    private func noteTyping() {
-        guard !speech.active else { return }
-        typingLevel = min(1, typingLevel + 0.22)
-        scheduleDecay()
-    }
-
-    private func scheduleDecay() {
-        decayTask?.cancel()
-        decayTask = Task { @MainActor in
-            while typingLevel > 0.02, !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 50_000_000)
-                if speech.active { return }
-                typingLevel *= 0.94
-            }
-            if !Task.isCancelled, !speech.active, typingLevel <= 0.02 {
-                typingLevel = 0
-            }
-        }
+        .onDisappear { speech.stop() }
     }
 }
 

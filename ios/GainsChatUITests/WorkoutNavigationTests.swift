@@ -37,6 +37,30 @@ final class WorkoutNavigationTests: XCTestCase {
     }
 
     @MainActor
+    func testNewLoggedSetCardSupportsEditAndUndo() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--workout-ui-test"]
+        app.launch()
+
+        let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10))
+        draft.tap()
+        draft.typeText("bp 155 5")
+        app.buttons["Send"].tap()
+
+        let cards = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "loggedSetCard."))
+        let latest = try XCTUnwrap(cards.allElementsBoundByIndex.last)
+        let card = app.otherElements[latest.identifier]
+        card.buttons["Edit"].tap()
+        let editor = app.navigationBars["Edit set"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.buttons["Cancel"].tap()
+        card.buttons["Undo"].tap()
+        XCTAssertTrue(app.staticTexts["Change undone."].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(card.exists)
+    }
+
+    @MainActor
     func testLoggedSetIsReachableFromLog() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]

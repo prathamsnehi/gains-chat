@@ -19,13 +19,17 @@ struct ChatMessageRow: View {
             VStack(alignment: .leading, spacing: 10) {
                 if !message.text.isEmpty { Text(message.text).textSelection(.enabled) }
                 switch message.attachment {
-                case .record(let id, let before):
+                case .record(let id, _):
                     if let set = training.lifts.first(where: { $0.id == id }) {
-                        RecordCard(set: set, before: before, training: training, busy: chat.activity != nil) {
-                            editing = set
-                        } undo: {
-                            chat.undo(message)
-                        }
+                        LoggedSetCard(
+                            set: set,
+                            messageID: message.id,
+                            training: training,
+                            chat: chat,
+                            busy: chat.activity != nil,
+                            edit: { editing = set },
+                            undo: { chat.undo(message) }
+                        )
                     } else { Text("Top set removed").foregroundStyle(.secondary) }
                 case .deleted: Button("Undo") { chat.undo(message) }
                 case .form(let name, let bw):
@@ -71,54 +75,6 @@ struct ChatMessageRow: View {
                     LiftEditorSheet(lift: set, factorsBodyweight: set.bodyweightSnapshot != nil, displayUnit: training.unit, formula: training.formula, onSave: training.update)
                 }
         }
-    }
-}
-
-private struct RecordCard: View {
-    var set: LiftRecord
-    var before: LiftRecord?
-    @ObservedObject var training: TrainingStore
-    var busy: Bool
-    var edit: () -> Void
-    var undo: () -> Void
-
-    var body: some View {
-        let previous = training.previousLift(before: set)
-        let sentence = RecordComparison.sentence(
-            estimate: set.estimate(unit: training.unit, formula: training.formula),
-            previous: previous?.estimate(unit: training.unit, formula: training.formula),
-            unitLabel: training.unit.label
-        )
-        VStack(alignment: .leading, spacing: 8) {
-            Label(set.exerciseName, systemImage: "checkmark.circle.fill")
-                .font(.headline)
-            Text(loadLine)
-                .font(.body)
-            if let sentence {
-                Text(sentence)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 8) {
-                Button("Edit", action: edit)
-                Button("Undo", action: undo)
-            }
-            .font(.subheadline)
-            .buttonStyle(.bordered)
-            .disabled(busy)
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .contain)
-    }
-
-    private var loadLine: String {
-        if let before, before.weightText(in: training.unit) != set.weightText(in: training.unit) {
-            return "\(before.weightText(in: training.unit)) → \(set.weightText(in: training.unit)) · \(set.reps.formatted()) reps"
-        }
-        return "\(set.weightText(in: training.unit)) × \(set.reps.formatted())"
     }
 }
 

@@ -1,13 +1,19 @@
 import MetalKit
-import UIKit
 
 final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
     private var pipeline: MTLRenderPipelineState?
     private var commandQueue: MTLCommandQueue?
-    private var started = CACurrentMediaTime()
-    private var level: Float = 0
-    private var reduceMotion = false
-    private var accent = UIColor.systemBlue
+    private let origin = CACurrentMediaTime()
+    private var keyTimes = SIMD3<Double>(repeating: -.infinity)
+    private var previousBeat: UInt?
+    private var generationStart = -Double.infinity
+    private var generationEnd = -Double.infinity
+    private var generating = false
+    private var voiceLevel: Float = 0
+    private var voiceEnd = -Double.infinity
+    private var lastVoiceLevel: Float = 0
+    private var lightAppearance = false
+    private var cornerRadius: Float = 0
 
     override init(frame: CGRect, device: MTLDevice?) {
         let device = device ?? MTLCreateSystemDefaultDevice()
@@ -17,9 +23,8 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
         layer.isOpaque = false
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-        framebufferOnly = false
-        isPaused = false
-        enableSetNeedsDisplay = false
+        isPaused = true
+        enableSetNeedsDisplay = true
         preferredFramesPerSecond = 60
         isUserInteractionEnabled = false
         commandQueue = device?.makeCommandQueue()
@@ -31,47 +36,82 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
         fatalError("VoiceSpectrumSurface is created in code")
     }
 
-    func setLevel(_ level: Float, reduceMotion: Bool, accent: UIColor) {
-        self.level = min(1, max(0, level))
-        self.reduceMotion = reduceMotion
-        self.accent = accent
+    func configure(generating: Bool, typingBeat: UInt, voiceLevel: Float,
+                   reduceMotion: Bool, lightAppearance: Bool, cornerRadius: Float) {
+        let now = CACurrentMediaTime()
+        self.lightAppearance = lightAppearance
+        self.cornerRadius = cornerRadius
+
         if reduceMotion {
-            isPaused = true
-            enableSetNeedsDisplay = true
-            setNeedsDisplay()
-            return
+            keyTimes = SIMD3(repeating: -.infinity)
+            generationStart = -.infinity
+            generationEnd = -.infinity
+            voiceEnd = -.infinity
+            self.generating = false
+            self.voiceLevel = 0
+        } else {
+            if generating != self.generating {
+                if generating {
+                    generationStart = now
+                    keyTimes = SIMD3(repeating: -.infinity)
+                } else {
+                    generationEnd = now
+                }
+                self.generating = generating
+            }
+            if let previousBeat, typingBeat != previousBeat, !generating {
+                keyTimes = SIMD3(now, keyTimes.x, keyTimes.y)
+            }
+            if self.voiceLevel > 0, voiceLevel == 0 {
+                voiceEnd = now
+                lastVoiceLevel = self.voiceLevel
+            }
+            self.voiceLevel = voiceLevel
         }
-        enableSetNeedsDisplay = false
-        preferredFramesPerSecond = 60
-        isPaused = false
+        previousBeat = typingBeat
+        if isPaused && (self.generating || self.voiceLevel > 0 || now - keyTimes.x < 1) {
+            enableSetNeedsDisplay = false
+            isPaused = false
+        }
+        // A running surface draws its transparent last frame before pausing.
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
-        guard let drawable = currentDrawable,
-              let descriptor = currentRenderPassDescriptor,
-              let pipeline,
-              let commandQueue,
-              let buffer = commandQueue.makeCommandBuffer(),
+        guard let drawable = currentDrawable, let descriptor = currentRenderPassDescriptor,
+              let pipeline, let buffer = commandQueue?.makeCommandBuffer(),
               let encoder = buffer.makeRenderCommandEncoder(descriptor: descriptor) else { return }
 
-        let tint = resolvedAccent()
-        var uniforms = SpectrumUniforms(
-            metrics: SIMD4(
-                Float(drawableSize.width),
-                Float(drawableSize.height),
-                Float(CACurrentMediaTime() - started),
-                level
-            ),
-            tint: SIMD4(tint.x, tint.y, tint.z, reduceMotion ? 1 : 0)
-        )
-        encoder.setRenderPipelineState(pipeline)
-        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<SpectrumUniforms>.stride, index: 0)
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        let now = CACurrentMediaTime()
+        let ages = SIMD3<Float>(SIMD3(repeating: now) - keyTimes)
+        let generationAge = Float(now - generationStart)
+        let wallStrength = min(generationAge / 0.12, 1) * (generating ? 1 : release(since: generationEnd, at: now))
+        let voice = max(voiceLevel, lastVoiceLevel * release(since: voiceEnd, at: now))
+        let active = wallStrength > 0 || generating || voice > 0 || ages.x < 1
+        if active {
+            var uniforms = SpectrumUniforms(
+                geometry: SIMD4(Float(drawableSize.width), Float(drawableSize.height),
+                                Float(drawableSize.width / max(bounds.width, 1)), cornerRadius),
+                motion: SIMD4(Float(now - origin), generationAge.isFinite ? generationAge : 0,
+                              wallStrength, voice),
+                input: SIMD4(ages.x, ages.y, ages.z, lightAppearance ? 1 : 0)
+            )
+            encoder.setRenderPipelineState(pipeline)
+            encoder.setFragmentBytes(&uniforms, length: MemoryLayout<SpectrumUniforms>.stride, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
         encoder.endEncoding()
         buffer.present(drawable)
         buffer.commit()
+        if !active {
+            isPaused = true
+            enableSetNeedsDisplay = true
+        }
+    }
+
+    private func release(since end: CFTimeInterval, at now: CFTimeInterval) -> Float {
+        Float(max(0, 1 - (now - end) / 0.26))
     }
 
     private static func makePipeline(device: MTLDevice?, pixelFormat: MTLPixelFormat) -> MTLRenderPipelineState? {
@@ -82,33 +122,12 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
         descriptor.vertexFunction = vertex
         descriptor.fragmentFunction = fragment
         descriptor.colorAttachments[0].pixelFormat = pixelFormat
-        let attachment = descriptor.colorAttachments[0]
-        attachment?.isBlendingEnabled = true
-        attachment?.rgbBlendOperation = .add
-        attachment?.alphaBlendOperation = .add
-        attachment?.sourceRGBBlendFactor = .sourceAlpha
-        attachment?.sourceAlphaBlendFactor = .one
-        attachment?.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        attachment?.destinationAlphaBlendFactor = .oneMinusSourceAlpha
         return try? device.makeRenderPipelineState(descriptor: descriptor)
     }
 }
 
 private struct SpectrumUniforms {
-    var metrics: SIMD4<Float>
-    var tint: SIMD4<Float>
-}
-
-private extension VoiceSpectrumSurface {
-    func resolvedAccent() -> SIMD3<Float> {
-        let color = accent.resolvedColor(with: traitCollection)
-        var red: CGFloat = 0
-        var green: CGFloat = 0
-        var blue: CGFloat = 0
-        var alpha: CGFloat = 0
-        guard color.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else {
-            return SIMD3(0, 0.478, 1)
-        }
-        return SIMD3(Float(red), Float(green), Float(blue))
-    }
+    var geometry: SIMD4<Float>
+    var motion: SIMD4<Float>
+    var input: SIMD4<Float>
 }

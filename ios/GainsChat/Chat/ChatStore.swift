@@ -5,6 +5,7 @@ import GainsCore
 final class ChatStore: ObservableObject {
     @Published private(set) var messages: [ChatMessage]
     @Published private(set) var activity: String?
+    private var freshRecordIDs: Set<String> = []
     @Published var consent: Bool {
         didSet { training.defaults.set(consent, forKey: "onlineAssistant") }
     }
@@ -52,11 +53,16 @@ final class ChatStore: ObservableObject {
     }
 
     @discardableResult
-    private func append(_ role: ChatMessage.Role, _ text: String, _ attachment: ChatMessage.Attachment? = nil, operation: String? = nil) -> String {
+    private func append(_ role: ChatMessage.Role, _ text: String, _ attachment: ChatMessage.Attachment? = nil, operation: String? = nil, pulse: Bool = false) -> String {
         let message = ChatMessage(id: UUID().uuidString, role: role, text: text, createdAt: .now, attachment: attachment, operationTurn: operation)
+        if pulse { freshRecordIDs.insert(message.id) }
         messages.append(message)
         persist(message)
         return message.id
+    }
+
+    func consumeReveal(_ id: String) -> Bool {
+        freshRecordIDs.remove(id) != nil
     }
 
     private func persist(_ message: ChatMessage) {
@@ -134,7 +140,7 @@ final class ChatStore: ObservableObject {
                     do {
                         let set = try training.apply(command, operationID: turn)
                         mark("committed")
-                        append(.assistant, "", .record(set.id, before: nil), operation: turn)
+                        append(.assistant, "", .record(set.id, before: nil), operation: turn, pulse: true)
                     } catch { append(.assistant, "Couldn’t save that top set.") }
                     return
                 case .clarify(let question):
@@ -372,7 +378,7 @@ final class ChatStore: ObservableObject {
             if exercise.factorsBodyweight && snapshot == nil { return "Bodyweight is required. Ask the user for it first." }
             let command = LogCommand(exerciseID: exercise.id, name: exercise.name, aliases: exercise.aliases, weight: weight, reps: reps, unit: unit, bodyweightSnapshot: snapshot)
             let saved = try training.apply(command, operationID: turn, date: date ?? .now)
-            append(.assistant, "", .record(saved.id, before: nil), operation: turn)
+            append(.assistant, "", .record(saved.id, before: nil), operation: turn, pulse: true)
             return "Saved set \(saved.id)"
         case "update_set":
             activity = "Updating the weight or reps…"
@@ -382,7 +388,7 @@ final class ChatStore: ObservableObject {
             if let reps = a["reps"] as? Double { updated.reps = reps }
             if let date { updated.performedAt = date }
             try training.update(updated)
-            append(.assistant, "", .record(set.id, before: set), operation: turn)
+            append(.assistant, "", .record(set.id, before: set), operation: turn, pulse: true)
             return "Updated \(updated.id): \(updated.weightText(in: training.unit)) × \(updated.reps)"
         case "delete_set":
             activity = "Removing the top set…"

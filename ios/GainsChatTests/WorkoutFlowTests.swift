@@ -1,4 +1,6 @@
 import XCTest
+import SwiftUI
+import Metal
 import GainsCore
 @testable import GainsChat
 
@@ -7,6 +9,61 @@ final class WorkoutFlowTests: XCTestCase {
     private func library() -> TrainingStore {
         TrainingStore(persistence: PersistenceController(inMemory: true),
                       defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    }
+
+    func testComposerRespondsToTypingAndGenerationThenRests() async throws {
+        var draft = ""
+        func composer(generating: Bool) -> ComposerBar {
+            ComposerBar(text: Binding(get: { draft }, set: { draft = $0 }),
+                        busy: generating, add: {}, send: {}, stop: {})
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let host = UIHostingController(rootView: composer(generating: false).fixedSize(horizontal: false, vertical: true))
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        host.view.layoutIfNeeded()
+
+        func descendant<T>(of type: T.Type, in view: UIView) -> T? {
+            if let match = view as? T { return match }
+            for child in view.subviews {
+                if let match = descendant(of: type, in: child) { return match }
+            }
+            return nil
+        }
+        let surface = try XCTUnwrap(descendant(of: VoiceSpectrumSurface.self, in: host.view))
+        XCTAssertTrue(surface.isPaused)
+        let editor = try XCTUnwrap(descendant(of: (any UITextInput).self, in: host.view))
+        editor.insertText("b")
+        try await Task.sleep(for: .milliseconds(140))
+        XCTAssertEqual(draft, "b")
+        XCTAssertEqual(surface.isPaused, UIAccessibility.isReduceMotionEnabled)
+        try await Task.sleep(for: .milliseconds(1200))
+        XCTAssertTrue(surface.isPaused)
+
+        host.rootView = composer(generating: true).fixedSize(horizontal: false, vertical: true)
+        try await Task.sleep(for: .milliseconds(1550))
+        XCTAssertEqual(surface.isPaused, UIAccessibility.isReduceMotionEnabled)
+        host.rootView = composer(generating: false).fixedSize(horizontal: false, vertical: true)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertTrue(surface.isPaused)
+    }
+
+    func testMonochromeCardSnapshotUploadsInDisplayOrder() throws {
+        let device = try XCTUnwrap(MTLCreateSystemDefaultDevice())
+        let renderer = ImageRenderer(content: VStack(spacing: 0) {
+            Color.black.frame(width: 8, height: 4)
+            Color.white.frame(width: 8, height: 4)
+        })
+        let image = try XCTUnwrap(renderer.cgImage)
+        let texture = try XCTUnwrap(AsciiPulseSurface.makeContentTexture(from: image, device: device))
+        XCTAssertEqual(texture.width, 8)
+        XCTAssertEqual(texture.height, 8)
+        var pixels = [UInt8](repeating: 0, count: 8 * 8 * 4)
+        texture.getBytes(&pixels, bytesPerRow: 8 * 4, from: MTLRegionMake2D(0, 0, 8, 8), mipmapLevel: 0)
+        XCTAssertEqual(Array(pixels.prefix(4)), [0, 0, 0, 255])
+        XCTAssertEqual(Array(pixels.suffix(4)), [255, 255, 255, 255])
     }
 
     func testOfflineCardPersistsAndResolvesTheSameRecordAfterReload() throws {

@@ -6,6 +6,7 @@ struct ExerciseChartCard: View {
     var points: [ChartPoint]
     var showsRanges = true
     @State private var selection: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let summary = SeriesSummary.make(values: points.map {
@@ -31,12 +32,21 @@ struct ExerciseChartCard: View {
                         .background(AppPalette.surface, in: Capsule())
                 }
             } else {
-                Text("Estimated 1RM")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text("No top sets in this period")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 140)
+                ZStack {
+                    if !reduceMotion {
+                        AsciiPulseView(style: .ambient, reduceMotion: false)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    VStack(spacing: 6) {
+                        Text("Estimated 1RM")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("No top sets in this period")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 140)
             }
             if showsRanges { ChartRangePicker(selection: $range) }
         }

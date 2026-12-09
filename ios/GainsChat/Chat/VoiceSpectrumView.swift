@@ -1,21 +1,21 @@
 import SwiftUI
 
 struct VoiceSpectrumView: UIViewRepresentable {
-    var level: CGFloat
-    var reduceMotion: Bool
+    let generating: Bool
+    let typingBeat: UInt
+    let voiceLevel: CGFloat
+    let cornerRadius: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
     func makeUIView(context: Context) -> VoiceSpectrumSurface {
-        let view = VoiceSpectrumSurface(frame: .zero, device: nil)
-        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        view.setContentHuggingPriority(.defaultLow, for: .vertical)
-        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        return view
+        VoiceSpectrumSurface(frame: .zero, device: nil)
     }
 
     func updateUIView(_ view: VoiceSpectrumSurface, context: Context) {
-        _ = colorScheme
-        let accent = UIColor(AppPalette.accent).resolvedColor(with: view.traitCollection)
-        view.setLevel(Float(level), reduceMotion: reduceMotion, accent: accent)
+        view.configure(generating: generating, typingBeat: typingBeat, voiceLevel: Float(voiceLevel),
+                       reduceMotion: reduceMotion, lightAppearance: colorScheme == .light,
+                       cornerRadius: Float(cornerRadius))
     }
 }

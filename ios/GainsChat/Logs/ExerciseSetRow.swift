@@ -7,6 +7,7 @@ struct SetHistoryTable: View {
     var edit: ((LiftRecord) -> Void)?
     var remove: ((LiftRecord) -> Void)?
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let months = Dictionary(grouping: sets) {
@@ -14,8 +15,16 @@ struct SetHistoryTable: View {
         }
         VStack(alignment: .leading, spacing: 18) {
             if sets.isEmpty {
-                Text("No top sets yet")
-                    .foregroundStyle(.secondary)
+                ZStack {
+                    if !reduceMotion {
+                        AsciiPulseView(style: .ambient, reduceMotion: false)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    Text("No top sets yet")
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: AppMetrics.minimumTap)
             }
             ForEach(months.keys.sorted(by: >), id: \.self) { month in
                 let rows = months[month] ?? []
