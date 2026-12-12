@@ -99,28 +99,19 @@ static float4 logged_set_pulse(float2 pixel, constant PulseUniforms &uniforms,
     float ink = square * smoothstep(threshold - 0.025, threshold + 0.025, density)
                        * smoothstep(0.0, 0.065, density);
 
-    // The lettering first separates vertically, then bends radially at the crest.
+    // The lettering shifts vertically, then bends radially at the crest.
     // Sample continuously for type and at cell centers for the dithered imprint.
     float localWave = gaussian(length((uv - origin) * axes) - radius, 0.18) * waveOn;
     float pull = smoothstep(0.05, 0.34, time) * (1.0 - smoothstep(0.50, 0.74, time));
     float settle = smoothstep(0.78, 0.93, time) * (1.0 - smoothstep(0.95, 1.40, time));
     float2 direction = normalize((uv - origin) * axes);
     float2 drift = (direction * (0.060 * localWave + 0.030 * settle) - float2(0.0, 0.031 * pull)) * size.y / size;
-    float2 fringe = (direction * (0.021 * localWave + 0.012 * settle) + float2(0.0, 0.017 * pull)) * size.y / size;
     float pixelation = max(charge * foot, wave * 0.84);
     float2 sampleUV = mix(uv, gridUV, pixelation) + drift;
-    float3 base = float3(content.sample(imageSampler, sampleUV - fringe).r,
-                         content.sample(imageSampler, sampleUV).g,
-                         content.sample(imageSampler, sampleUV + fringe).b);
-
-    // Warm leading edge, pale crest and violet/blue wake. The hue continues
-    // to travel around the perimeter after the central wave has gone by.
-    float hue = 0.10 - 0.25 * gridUV.x
-              + waveOn * (0.49 * distanceToFront - 0.13 * (time - 0.7));
-    float3 spectrum = saturate(abs(fract(hue + float3(0.0, 2.0/3.0, 1.0/3.0)) * 6.0 - 3.0) - 1.0);
+    float3 base = content.sample(imageSampler, sampleUV).rgb;
     float light = dot(original.rgb, float3(0.2126, 0.7152, 0.0722));
-    float3 pigment = mix(spectrum, float3(1.0), 0.14 + 0.43 * crest);
-    pigment *= mix(1.0, 0.73, smoothstep(0.52, 0.90, light));
+    float highlight = crest * mix(0.30, 0.08, smoothstep(0.52, 0.90, light));
+    float3 pigment = mix(uniforms.tint.rgb, float3(1.0), highlight);
     float3 rgb = mix(base, pigment, ink * (0.75 + 0.23 * crest));
     // Let the live view take over under the thinning edge dots.
     float opacity = max(ink, 1.0 - smoothstep(1.16, 1.40, time));
@@ -159,14 +150,10 @@ fragment float4 ascii_pulse_fragment(PulseVaryings in [[stage_in]],
         float settle = 1.0 - smoothstep(0.42, 0.62, t);
         float influence = exp(-pow(fromCrest / 0.40, 2.0)) * smoothstep(-0.14, 0.02, fromCrest);
         float push = 0.11 * influence * settle;
-        float split = 0.022 * influence * settle;
 
         constexpr sampler imageSampler(filter::linear, address::clamp_to_edge);
         float2 uv = float2(u, pixel.y / resolution.y);
-        float4 red = content.sample(imageSampler, uv + float2(0.0, push + split));
-        float4 green = content.sample(imageSampler, uv + float2(0.0, push));
-        float4 blue = content.sample(imageSampler, uv + float2(0.0, max(push - split, 0.0)));
-        float4 base = float4(red.r, green.g, blue.b, green.a);
+        float4 base = content.sample(imageSampler, uv + float2(0.0, push));
 
         float band = exp(-pow((crest - v) / 0.055, 2.0));
         float covered = 1.0 - smoothstep(crest - 0.012, crest + 0.02, v);

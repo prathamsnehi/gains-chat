@@ -16,6 +16,6 @@ struct VoiceSpectrumView: UIViewRepresentable {
     func updateUIView(_ view: VoiceSpectrumSurface, context: Context) {
         view.configure(generating: generating, typingBeat: typingBeat, voiceLevel: Float(voiceLevel),
                        reduceMotion: reduceMotion, lightAppearance: colorScheme == .light,
-                       cornerRadius: Float(cornerRadius))
+                       accent: AppPalette.accentRGB(in: view.traitCollection), cornerRadius: Float(cornerRadius))
     }
 }

@@ -12,6 +12,7 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
     private var voiceLevel: Float = 0
     private var voiceEnd = -Double.infinity
     private var lastVoiceLevel: Float = 0
+    private var accent = SIMD3<Float>.zero
     private var lightAppearance = false
     private var cornerRadius: Float = 0
 
@@ -37,8 +38,9 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
     }
 
     func configure(generating: Bool, typingBeat: UInt, voiceLevel: Float,
-                   reduceMotion: Bool, lightAppearance: Bool, cornerRadius: Float) {
+                   reduceMotion: Bool, lightAppearance: Bool, accent: SIMD3<Float>, cornerRadius: Float) {
         let now = CACurrentMediaTime()
+        self.accent = accent
         self.lightAppearance = lightAppearance
         self.cornerRadius = cornerRadius
 
@@ -95,7 +97,8 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
                                 Float(drawableSize.width / max(bounds.width, 1)), cornerRadius),
                 motion: SIMD4(Float(now - origin), generationAge.isFinite ? generationAge : 0,
                               wallStrength, voice),
-                input: SIMD4(ages.x, ages.y, ages.z, lightAppearance ? 1 : 0)
+                input: SIMD4(ages.x, ages.y, ages.z, lightAppearance ? 1 : 0),
+                tint: SIMD4(accent, 1)
             )
             encoder.setRenderPipelineState(pipeline)
             encoder.setFragmentBytes(&uniforms, length: MemoryLayout<SpectrumUniforms>.stride, index: 0)
@@ -130,4 +133,5 @@ private struct SpectrumUniforms {
     var geometry: SIMD4<Float>
     var motion: SIMD4<Float>
     var input: SIMD4<Float>
+    var tint: SIMD4<Float>
 }

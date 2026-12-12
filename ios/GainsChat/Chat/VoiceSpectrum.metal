@@ -5,6 +5,7 @@ struct SpectrumUniforms {
     float4 geometry; // drawable width and height, pixels per point, corner radius in points
     float4 motion;   // elapsed time, response time, response strength, microphone level
     float4 input;    // ages of the three latest keystrokes, light appearance
+    float4 tint;     // resolved app accent
 };
 
 struct SpectrumVaryings {
@@ -108,14 +109,7 @@ fragment float4 voice_spectrum_fragment(SpectrumVaryings in [[stage_in]],
     // A faint glow only in the densest part of the crest.
     alpha += (1.0 - alpha) * 0.18 * density * density * density;
 
-    // The clip cycles through aqua, blue, pink and amber. Compress the
-    // green interval to keep the brighter crest in those colors.
-    float cycle = fract(0.15 + x * 0.67 + row * 0.075 - time * 0.15 + 0.055 * noise);
-    float hue = cycle < 0.88 ? mix(0.47, 1.08, cycle / 0.88)
-                             : mix(1.08, 1.47, (cycle - 0.88) / 0.12);
-    float3 rgb = saturate(abs(fract(hue + float3(0, 2.0/3.0, 1.0/3.0)) * 6.0 - 3.0) - 1.0);
-    float core = bell(density - 0.78, 0.19);
-    rgb = mix(rgb, float3(1), 0.21 + 0.53 * core);
-    rgb *= mix(1.0, 0.68, u.input.w);
+    float highlight = bell(density - 0.78, 0.19) * mix(0.26, 0.08, u.input.w);
+    float3 rgb = mix(u.tint.rgb, float3(1.0), highlight);
     return float4(rgb * alpha, alpha);
 }

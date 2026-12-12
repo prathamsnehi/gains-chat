@@ -7,7 +7,7 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
     private var origin = CACurrentMediaTime()
     private var style: Float = -1
     private var reduceMotion = false
-    private var accent = UIColor.systemBlue
+    private var tint = SIMD3<Float>.zero
     private var contentTexture: MTLTexture?
     private var clearTexture: MTLTexture?
     private var snapshotID: ObjectIdentifier?
@@ -36,9 +36,9 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
         fatalError("AsciiPulseSurface is created in code")
     }
 
-    func configure(style: AsciiPulseStyle, reduceMotion: Bool, accent: UIColor, snapshot: UIImage?) {
+    func configure(style: AsciiPulseStyle, reduceMotion: Bool, accent: SIMD3<Float>, snapshot: UIImage?) {
         self.reduceMotion = reduceMotion
-        self.accent = accent
+        tint = accent
         updateSnapshot(snapshot)
         let next = style.raw
         if next != self.style {
@@ -67,7 +67,6 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
               let encoder = buffer.makeRenderCommandEncoder(descriptor: descriptor) else { return }
 
         let elapsed = Float(CACurrentMediaTime() - origin)
-        let tint = resolvedAccent()
         var uniforms = PulseUniforms(
             metrics: SIMD4(
                 Float(drawableSize.width),
@@ -176,18 +175,4 @@ private struct PulseUniforms {
     var metrics: SIMD4<Float>
     var tint: SIMD4<Float>
     var card: SIMD4<Float>
-}
-
-private extension AsciiPulseSurface {
-    func resolvedAccent() -> SIMD3<Float> {
-        let color = accent.resolvedColor(with: traitCollection)
-        var red: CGFloat = 0
-        var green: CGFloat = 0
-        var blue: CGFloat = 0
-        var alpha: CGFloat = 0
-        guard color.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else {
-            return SIMD3(0, 0.478, 1)
-        }
-        return SIMD3(Float(red), Float(green), Float(blue))
-    }
 }

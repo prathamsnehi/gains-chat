@@ -18,7 +18,7 @@ struct AsciiPulseView: UIViewRepresentable {
 
     func updateUIView(_ view: AsciiPulseSurface, context: Context) {
         _ = colorScheme
-        let accent = UIColor(AppPalette.accent).resolvedColor(with: view.traitCollection)
+        let accent = AppPalette.accentRGB(in: view.traitCollection)
         view.configure(style: style, reduceMotion: reduceMotion, accent: accent, snapshot: snapshot)
     }
 }
