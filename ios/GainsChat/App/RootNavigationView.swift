@@ -10,6 +10,7 @@ struct RootNavigationView: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @StateObject private var training: TrainingStore
     @StateObject private var chat: ChatStore
+    @StateObject private var session = OneSurfaceSession()
     @State private var section = AppSection.chat
     @State private var sidebarOpen = false
     @State private var sidebarProgress: CGFloat = 0
@@ -56,7 +57,7 @@ struct RootNavigationView: View {
 
     private var foreground: some View {
         ZStack {
-            ChatView(chat: chat, training: training, openSidebar: openSidebar)
+            ChatView(session: session, training: training, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .chat))
             LogsView(training: training, openChat: { select(.chat) }, ask: askAboutLift, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .logs))
@@ -162,7 +163,7 @@ struct RootNavigationView: View {
     }
 
     private func askAboutLift(_ question: String) -> Bool {
-        guard chat.ask(question) else { return false }
+        guard session.receive(question) else { return false }
         select(.chat)
         return true
     }

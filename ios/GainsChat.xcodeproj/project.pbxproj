@@ -74,6 +74,21 @@
 		A10000000000000000000037 /* GainsCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* GainsCore */; };
 		A10000000000000000000038 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000036 /* FirebaseAppCheck */; };
 		A10000000000000000000051 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000050 /* FirebaseCore */; };
+		E10000000000000000000011 /* MockSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000001 /* MockSet.swift */; };
+		E10000000000000000000012 /* TrendSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000002 /* TrendSample.swift */; };
+		E10000000000000000000013 /* ProgressMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000003 /* ProgressMark.swift */; };
+		E10000000000000000000014 /* SessionMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000004 /* SessionMark.swift */; };
+		E10000000000000000000015 /* OneSurfaceSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000005 /* OneSurfaceSession.swift */; };
+		E10000000000000000000016 /* OneSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000006 /* OneSurfaceView.swift */; };
+		E10000000000000000000017 /* DenseChatStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000007 /* DenseChatStrip.swift */; };
+		E10000000000000000000018 /* SessionBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000008 /* SessionBoard.swift */; };
+		E10000000000000000000019 /* ProgressMarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000009 /* ProgressMarkView.swift */; };
+		E1000000000000000000001A /* UsualRangeTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000000000000000000000A /* UsualRangeTrack.swift */; };
+		E1000000000000000000001B /* SessionTrendChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000000000000000000000B /* SessionTrendChart.swift */; };
+		E1000000000000000000001C /* LastSetLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000000000000000000000C /* LastSetLine.swift */; };
+		E1000000000000000000001D /* NextSetLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000000000000000000000D /* NextSetLogger.swift */; };
+		E1000000000000000000001E /* NextSetQuantity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000000000000000000000E /* NextSetQuantity.swift */; };
+		E1000000000000000000001F /* SurfaceAskField.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000000000000000000000F /* SurfaceAskField.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -122,6 +137,21 @@
 		A10000000000000000000092 /* ExerciseRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseRoute.swift; sourceTree = "<group>"; };
 		A10000000000000000000094 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A10000000000000000000098 /* SettingsExerciseRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsExerciseRow.swift; sourceTree = "<group>"; };
+		E10000000000000000000001 /* MockSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockSet.swift; sourceTree = "<group>"; };
+		E10000000000000000000002 /* TrendSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendSample.swift; sourceTree = "<group>"; };
+		E10000000000000000000003 /* ProgressMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressMark.swift; sourceTree = "<group>"; };
+		E10000000000000000000004 /* SessionMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionMark.swift; sourceTree = "<group>"; };
+		E10000000000000000000005 /* OneSurfaceSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneSurfaceSession.swift; sourceTree = "<group>"; };
+		E10000000000000000000006 /* OneSurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneSurfaceView.swift; sourceTree = "<group>"; };
+		E10000000000000000000007 /* DenseChatStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DenseChatStrip.swift; sourceTree = "<group>"; };
+		E10000000000000000000008 /* SessionBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionBoard.swift; sourceTree = "<group>"; };
+		E10000000000000000000009 /* ProgressMarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressMarkView.swift; sourceTree = "<group>"; };
+		E1000000000000000000000A /* UsualRangeTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsualRangeTrack.swift; sourceTree = "<group>"; };
+		E1000000000000000000000B /* SessionTrendChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionTrendChart.swift; sourceTree = "<group>"; };
+		E1000000000000000000000C /* LastSetLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LastSetLine.swift; sourceTree = "<group>"; };
+		E1000000000000000000000D /* NextSetLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextSetLogger.swift; sourceTree = "<group>"; };
+		E1000000000000000000000E /* NextSetQuantity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextSetQuantity.swift; sourceTree = "<group>"; };
+		E1000000000000000000000F /* SurfaceAskField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceAskField.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -150,6 +180,28 @@
 				A10000000000000000000017 /* SyncStatusButton.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		E10000000000000000000020 /* OneSurface */ = {
+			isa = PBXGroup;
+			children = (
+				E10000000000000000000007 /* DenseChatStrip.swift */,
+				E1000000000000000000000C /* LastSetLine.swift */,
+				E10000000000000000000001 /* MockSet.swift */,
+				E1000000000000000000000D /* NextSetLogger.swift */,
+				E1000000000000000000000E /* NextSetQuantity.swift */,
+				E10000000000000000000005 /* OneSurfaceSession.swift */,
+				E10000000000000000000006 /* OneSurfaceView.swift */,
+				E10000000000000000000003 /* ProgressMark.swift */,
+				E10000000000000000000009 /* ProgressMarkView.swift */,
+				E10000000000000000000008 /* SessionBoard.swift */,
+				E10000000000000000000004 /* SessionMark.swift */,
+				E1000000000000000000000B /* SessionTrendChart.swift */,
+				E1000000000000000000000F /* SurfaceAskField.swift */,
+				E10000000000000000000002 /* TrendSample.swift */,
+				E1000000000000000000000A /* UsualRangeTrack.swift */,
+			);
+			path = OneSurface;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000061 /* Chat */ = {
@@ -240,6 +292,7 @@
 			children = (
 				A10000000000000000000060 /* App */,
 				A10000000000000000000061 /* Chat */,
+				E10000000000000000000020 /* OneSurface */,
 				A10000000000000000000062 /* History */,
 				A10000000000000000000065 /* Intelligence */,
 				A10000000000000000000096 /* Logs */,
@@ -378,6 +431,21 @@
 				A10000000000000000000021 /* ChatMessageRow.swift in Sources */,
 				A10000000000000000000022 /* ChatStore.swift in Sources */,
 				A10000000000000000000023 /* ChatView.swift in Sources */,
+				E10000000000000000000011 /* MockSet.swift in Sources */,
+				E10000000000000000000012 /* TrendSample.swift in Sources */,
+				E10000000000000000000013 /* ProgressMark.swift in Sources */,
+				E10000000000000000000014 /* SessionMark.swift in Sources */,
+				E10000000000000000000015 /* OneSurfaceSession.swift in Sources */,
+				E10000000000000000000016 /* OneSurfaceView.swift in Sources */,
+				E10000000000000000000017 /* DenseChatStrip.swift in Sources */,
+				E10000000000000000000018 /* SessionBoard.swift in Sources */,
+				E10000000000000000000019 /* ProgressMarkView.swift in Sources */,
+				E1000000000000000000001A /* UsualRangeTrack.swift in Sources */,
+				E1000000000000000000001B /* SessionTrendChart.swift in Sources */,
+				E1000000000000000000001C /* LastSetLine.swift in Sources */,
+				E1000000000000000000001D /* NextSetLogger.swift in Sources */,
+				E1000000000000000000001E /* NextSetQuantity.swift in Sources */,
+				E1000000000000000000001F /* SurfaceAskField.swift in Sources */,
 				A10000000000000000000024 /* ComposerBar.swift in Sources */,
 				A100000000000000000000B4 /* VoiceSpectrumView.swift in Sources */,
 				A100000000000000000000B6 /* VoiceSpectrumSurface.swift in Sources */,

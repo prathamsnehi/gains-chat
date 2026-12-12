@@ -1,0 +1,55 @@
+import Charts
+import SwiftUI
+
+struct SessionTrendChart: View {
+    var samples: [TrendSample]
+    var unitLabel: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Estimated max")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Chart(samples) { sample in
+                LineMark(
+                    x: .value("Week", sample.date),
+                    y: .value("Estimated max", sample.estimatedMax)
+                )
+                .foregroundStyle(AppPalette.accent)
+                .interpolationMethod(.linear)
+                if sample.id == samples.last?.id {
+                    PointMark(
+                        x: .value("Week", sample.date),
+                        y: .value("Estimated max", sample.estimatedMax)
+                    )
+                    .foregroundStyle(AppPalette.accent)
+                    .symbolSize(48)
+                }
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .chartLegend(.hidden)
+            .chartYScale(domain: domain)
+            .frame(height: 72)
+        }
+        .frame(minWidth: 108, maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Estimated max trend")
+        .accessibilityValue(summary)
+        .accessibilityIdentifier("sessionTrend")
+    }
+
+    private var domain: ClosedRange<Double> {
+        let values = samples.map(\.estimatedMax)
+        guard let low = values.min(), let high = values.max() else { return 0...1 }
+        let pad = max(4, (high - low) * 0.25)
+        return (low - pad)...(high + pad)
+    }
+
+    private var summary: String {
+        guard let first = samples.first, let last = samples.last else { return "No sets" }
+        let start = first.estimatedMax.formatted(.number.precision(.fractionLength(0...1)))
+        let end = last.estimatedMax.formatted(.number.precision(.fractionLength(0...1)))
+        return "From \(start) \(unitLabel) to \(end) \(unitLabel)"
+    }
+}

@@ -37,40 +37,35 @@ final class WorkoutNavigationTests: XCTestCase {
     }
 
     @MainActor
-    func testNewLoggedSetCardSupportsEditAndUndo() throws {
+    func testNextSetLogsWithoutLeavingTheSurface() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]
         app.launch()
 
-        let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
-        XCTAssertTrue(draft.waitForExistence(timeout: 10))
-        draft.tap()
-        draft.typeText("bp 155 5")
-        app.buttons["Send"].tap()
+        let lastSet = app.descendants(matching: .any)["lastSetLine"]
+        let mark = app.descendants(matching: .any)["progressMark"]
+        let trend = app.descendants(matching: .any)["sessionTrend"]
+        XCTAssertTrue(lastSet.waitForExistence(timeout: 10))
+        XCTAssertTrue(mark.exists)
+        XCTAssertTrue(trend.exists)
 
-        let cards = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "loggedSetCard."))
-        let latest = try XCTUnwrap(cards.allElementsBoundByIndex.last)
-        let card = app.otherElements[latest.identifier]
-        card.buttons["Edit"].tap()
-        let editor = app.navigationBars["Edit set"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 5))
-        editor.buttons["Cancel"].tap()
-        card.buttons["Undo"].tap()
-        XCTAssertTrue(app.staticTexts["Change undone."].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(card.exists)
+        let before = lastSet.label
+        app.buttons["Increase weight"].tap()
+        app.descendants(matching: .any)["logNextSet"].tap()
+        XCTAssertNotEqual(lastSet.label, before)
+        XCTAssertTrue(mark.exists)
+        XCTAssertTrue(trend.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["logNextSet"].exists)
+        XCTAssertTrue(app.staticTexts["Sample session"].exists)
     }
 
     @MainActor
-    func testLoggedSetIsReachableFromLog() {
+    func testAskStaysOnTheSurfaceAndDraftSurvivesTheSidebar() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]
         app.launch()
-        let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
+        let draft = app.descendants(matching: .any)["surfaceAsk"]
         XCTAssertTrue(draft.waitForExistence(timeout: 10))
-        draft.tap()
-        draft.typeText("bp 155 5")
-        app.buttons["Send"].tap()
-        XCTAssertFalse(app.tabBars.firstMatch.exists)
         draft.tap()
         draft.typeText("draft to keep")
         let menu = app.buttons["Open navigation"]
@@ -80,14 +75,7 @@ final class WorkoutNavigationTests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         menu.tap()
         app.buttons["sidebar.logs"].tap()
-        let bench = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Barbell Bench Press")).firstMatch
-        XCTAssertTrue(bench.waitForExistence(timeout: 5))
-        bench.tap()
-        XCTAssertTrue(app.staticTexts["Estimated 1RM"].waitForExistence(timeout: 5))
-        let exerciseBar = app.navigationBars["Barbell Bench Press"]
-        exerciseBar.buttons["Edit"].tap()
-        XCTAssertTrue(exerciseBar.buttons["Done"].exists)
-        exerciseBar.buttons["Done"].tap()
+        XCTAssertTrue(app.searchFields["Search exercises"].waitForExistence(timeout: 5))
         menu.tap()
         XCTAssertTrue(app.buttons["sidebar.logs"].isSelected)
         app.buttons["sidebar.settings"].tap()
@@ -95,13 +83,9 @@ final class WorkoutNavigationTests: XCTestCase {
         menu.tap()
         app.buttons["sidebar.chat"].tap()
         XCTAssertEqual(draft.value as? String, "draft to keep")
-        menu.tap()
-        app.buttons["sidebar.logs"].tap()
-        XCTAssertTrue(app.staticTexts["Estimated 1RM"].waitForExistence(timeout: 5))
-        exerciseBar.buttons["Log"].tap()
-        XCTAssertTrue(app.searchFields["Search exercises"].waitForExistence(timeout: 5))
-        menu.tap()
-        app.buttons["sidebar.chat"].tap()
-        XCTAssertTrue(app.staticTexts["bp 155 5"].firstMatch.exists)
+        app.descendants(matching: .any)["surfaceSend"].tap()
+        XCTAssertTrue(app.staticTexts["draft to keep"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["logNextSet"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["progressMark"].exists)
     }
 }

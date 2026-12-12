@@ -232,6 +232,42 @@ final class WorkoutFlowTests: XCTestCase {
             }
         }
     }
+
+    func testSessionMarkPutsAHeavierSetAboveTheUsualRange() {
+        let now = Date()
+        let history = (1...7).map { weeks in
+            TrendSample(
+                date: now.addingTimeInterval(Double(-weeks) * 86_400 * 7),
+                estimatedMax: OneRepMax.estimate(weight: 170, reps: 5)
+            )
+        }
+        let heavier = MockSet(id: UUID(), weight: 185, reps: 5, loggedAt: now)
+        let above = SessionMark.make(last: heavier, history: history, exerciseName: "Bench Press")
+        XCTAssertEqual(above.tone, .above)
+        XCTAssertGreaterThan(above.score, 75)
+        XCTAssertTrue(above.sentence.contains("above"))
+
+        let same = MockSet(id: UUID(), weight: 170, reps: 5, loggedAt: now)
+        let inside = SessionMark.make(last: same, history: history, exerciseName: "Bench Press")
+        XCTAssertEqual(inside.tone, .inside)
+        XCTAssertEqual(inside.score, 75)
+
+        let lighter = MockSet(id: UUID(), weight: 140, reps: 5, loggedAt: now)
+        let under = SessionMark.make(last: lighter, history: history, exerciseName: "Bench Press")
+        XCTAssertEqual(under.tone, .under)
+        XCTAssertLessThan(under.score, 75)
+    }
+
+    func testLoggingTheNextSetUpdatesTheSampleMark() {
+        let session = OneSurfaceSession()
+        let before = session.mark.score
+        session.nextWeight += 20
+        session.logNextSet(unitLabel: "lb")
+        XCTAssertEqual(session.sets.last?.weight, 205)
+        XCTAssertGreaterThan(session.mark.score, before)
+        XCTAssertTrue(session.userText.contains("lb"))
+        XCTAssertFalse(session.mark.sentence.isEmpty)
+    }
 }
 
 // Each test exercise has its own sequence of responses. The first stream closes
