@@ -1,15 +1,21 @@
 # Architecture
 
-The iPhone owns workout records. The custom Expo module stores lifts, exercises, aliases and goals in Core Data mirrored through NSPersistentCloudKitContainer to the user's private iCloud database. Chat and the pending queue use a separate local Core Data store. The programmatic model and store identities remain unchanged during the dependency migration.
+The iPhone owns workout records. `ios/GainsChat` stores exercises and lifts in Core Data and mirrors them with `NSPersistentCloudKitContainer` to the private database `iCloud.com.blackmaskexe.gainschat`. Chat lines live in a second, local store so sending a message does not wait on iCloud.
 
-The five file-based Expo Router tabs are Today, History, Progress, Goals and Settings. Root layout initialization gates all routes until local storage opens. Firebase initialization is lazy so local screens and manual logging remain available offline.
+The app opens to Chat. The top-left navigation button opens a sidebar with Chat, Log, and Settings. Log contains exercise history, progress, and bodyweight. Settings contains the weight unit, the 1RM formula, iCloud status, the online assistant, the exercise library, and delete-all.
 
-A message is saved locally before networking. The durable queue freezes its complete wire request before sending; request IDs always refer to that same payload. After successful processing the queue rereads storage, including messages enqueued while a request was in flight. A failure preserves the current request and phase and stops at the queue head until a later retry.
+Chat keeps a logged set in the transcript as a record: the load, the estimated 1RM, and the change from the previous top set, with Edit and Undo. A question shows the work in progress (`Working…`, then the tool that is running) and the send button becomes Stop. Follow-up choices are rows. Until the online assistant is allowed, the composer says that questions leave the phone, and the first question asks in place rather than with an alert. Sets are still saved before any network call.
 
-The Firebase `processMessage` callable requires Auth and App Check. Jev selects intent, exercise and number roles; server code parses numbers from the original message. Gemini generates conversation or answers from phone-supplied history snippets. Only the phone writes the final workout. History follow-up has its own persisted request ID, payload and phase so a restart does not regenerate the follow-up or revert to its first request.
+An exercise page leads with the estimated 1RM, a sentence for the selected range, the average and the difference, and a chart. Dragging the chart, or adjusting it with VoiceOver, names one point. History under the chart is a month ledger. A field at the bottom asks about that lift and opens Chat with the exercise name already in the question. The exercise index shows the latest load and whether the estimated 1RM moved.
 
-Firestore stores quota counters and temporary idempotency results, not durable workout history. Hourly and daily identity quotas use `messageLimits`; global daily quotas retain `aiRateLimits` and its scheduled cleanup. A failed provider attempt remains charged but its request marker is removed for retry. Completed responses replay without another provider call or charge.
+Bodyweight is a page of readings, reached from Log and from Settings. Each save keeps the current value and appends a sample. Factored lifts still snapshot the current value into the set.
 
-The `api` HTTP function serves self-contained HTML at the existing `/privacy-policy` path and returns HTTP 410 for former routes. Legacy authentication, MongoDB models, exports, JSON restore and migration code are removed. Release instructions explicitly remove the already deployed export callable; deleting source alone does not retire it in production.
+A log is parsed and saved before any network call. The Core ML model `IntentRouter` only decides whether the text is a log or a question. A message that already contains an exercise, a weight, and a rep count is a log even if the model disagrees. Questions call Hosting `/chat` with the lifts the phone already selected. Debug builds omit the App Check token. Release builds still send one. The function asks TokenRouter to phrase an answer from those records. It does not write CloudKit.
 
-Foregrounding refreshes the local snapshot even when the queue is empty. Native CloudKit events currently update sync status internally without emitting JS record-change events, so a remote change arriving while a screen stays active may require refocusing a tab. This is a recorded existing limitation, not a claim of continuously refreshed CloudKit UI.
+```text
+composer → on-device router
+  log → CloudKit + instant confirmation
+  question → local snippets → Hosting /chat → TokenRouter
+```
+
+The Firebase project is `gains-chat`. `functions/` is the `chat` function. `hosting/` is the public website, which is not in this repo yet. `firebase.json` points `functions.source` at `functions` and `hosting.public` at `hosting/public`. The privacy policy is the static file `hosting/public/privacy-policy.html`, served at `/privacy-policy`.
