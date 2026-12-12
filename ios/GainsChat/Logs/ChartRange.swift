@@ -23,6 +23,34 @@ enum ChartRange: String, CaseIterable, Identifiable {
         }
     }
 
+    var menuTitle: String {
+        switch self {
+        case .oneWeek: "1 week"
+        case .twoWeeks: "2 weeks"
+        case .oneMonth: "1 month"
+        case .threeMonths: "3 months"
+        case .sixMonths: "6 months"
+        case .oneYear: "1 year"
+        case .max: "All"
+        }
+    }
+
+    var windowName: String {
+        switch self {
+        case .oneWeek: "week"
+        case .twoWeeks: "two weeks"
+        case .oneMonth: "month"
+        case .threeMonths: "three months"
+        case .sixMonths: "six months"
+        case .oneYear: "year"
+        case .max: "whole log"
+        }
+    }
+
+    func windowStart(from now: Date = .now, calendar: Calendar = .current) -> Date? {
+        startDate(from: now, calendar: calendar)
+    }
+
     func contains(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
         guard let start = startDate(from: now, calendar: calendar) else { return true }
         return date >= start

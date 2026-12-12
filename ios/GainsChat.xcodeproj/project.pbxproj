@@ -30,6 +30,25 @@
 
 /* Begin PBXBuildFile section */
 		A100000000000000000000A0 /* BodyweightLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A1 /* BodyweightLogView.swift */; };
+		E20000000000000000000002 /* FloorTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* FloorTurn.swift */; };
+		E20000000000000000000004 /* ComposerTurnChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000003 /* ComposerTurnChip.swift */; };
+		E20000000000000000000006 /* FloorRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000005 /* FloorRow.swift */; };
+		E20000000000000000000008 /* FloorTargetHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000007 /* FloorTargetHero.swift */; };
+		E2000000000000000000000A /* FloorTargetColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000009 /* FloorTargetColumn.swift */; };
+		E2000000000000000000000C /* FloorSetRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000000B /* FloorSetRow.swift */; };
+		E2000000000000000000000E /* GymFloorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000000D /* GymFloorCard.swift */; };
+		E20000000000000000000010 /* FloorMetric.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000000F /* FloorMetric.swift */; };
+		E20000000000000000000012 /* FloorPlotPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000011 /* FloorPlotPoint.swift */; };
+		E20000000000000000000014 /* FloorSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000013 /* FloorSnapshot.swift */; };
+		E20000000000000000000016 /* FloorSeries.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000015 /* FloorSeries.swift */; };
+		E20000000000000000000018 /* FloorFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000017 /* FloorFigure.swift */; };
+		E2000000000000000000001A /* FloorRangeMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000019 /* FloorRangeMenu.swift */; };
+		E2000000000000000000001C /* FloorReadout.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000001B /* FloorReadout.swift */; };
+		E2000000000000000000001E /* FloorMetricChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000001D /* FloorMetricChip.swift */; };
+		E20000000000000000000020 /* FloorMetricBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000001F /* FloorMetricBar.swift */; };
+		E20000000000000000000022 /* FloorChartSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000021 /* FloorChartSection.swift */; };
+		E20000000000000000000024 /* FloorEmptyChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000023 /* FloorEmptyChart.swift */; };
+		E20000000000000000000026 /* FloorChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000025 /* FloorChart.swift */; };
 		A1000000000000000000001C /* AppCheckController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* AppCheckController.swift */; };
 		A1000000000000000000001D /* AppMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* AppMetrics.swift */; };
 		A1000000000000000000001E /* AppSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* AppSection.swift */; };
@@ -78,6 +97,25 @@
 
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* AppCheckController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCheckController.swift; sourceTree = "<group>"; };
+		E20000000000000000000001 /* FloorTurn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorTurn.swift; sourceTree = "<group>"; };
+		E20000000000000000000003 /* ComposerTurnChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerTurnChip.swift; sourceTree = "<group>"; };
+		E20000000000000000000005 /* FloorRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorRow.swift; sourceTree = "<group>"; };
+		E20000000000000000000007 /* FloorTargetHero.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorTargetHero.swift; sourceTree = "<group>"; };
+		E20000000000000000000009 /* FloorTargetColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorTargetColumn.swift; sourceTree = "<group>"; };
+		E2000000000000000000000B /* FloorSetRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorSetRow.swift; sourceTree = "<group>"; };
+		E2000000000000000000000D /* GymFloorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymFloorCard.swift; sourceTree = "<group>"; };
+		E2000000000000000000000F /* FloorMetric.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorMetric.swift; sourceTree = "<group>"; };
+		E20000000000000000000011 /* FloorPlotPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorPlotPoint.swift; sourceTree = "<group>"; };
+		E20000000000000000000013 /* FloorSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorSnapshot.swift; sourceTree = "<group>"; };
+		E20000000000000000000015 /* FloorSeries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorSeries.swift; sourceTree = "<group>"; };
+		E20000000000000000000017 /* FloorFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorFigure.swift; sourceTree = "<group>"; };
+		E20000000000000000000019 /* FloorRangeMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorRangeMenu.swift; sourceTree = "<group>"; };
+		E2000000000000000000001B /* FloorReadout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorReadout.swift; sourceTree = "<group>"; };
+		E2000000000000000000001D /* FloorMetricChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorMetricChip.swift; sourceTree = "<group>"; };
+		E2000000000000000000001F /* FloorMetricBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorMetricBar.swift; sourceTree = "<group>"; };
+		E20000000000000000000021 /* FloorChartSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorChartSection.swift; sourceTree = "<group>"; };
+		E20000000000000000000023 /* FloorEmptyChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorEmptyChart.swift; sourceTree = "<group>"; };
+		E20000000000000000000025 /* FloorChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorChart.swift; sourceTree = "<group>"; };
 		A10000000000000000000002 /* AppMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMetrics.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* AppSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSection.swift; sourceTree = "<group>"; };
 		A10000000000000000000004 /* ChatClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatClient.swift; sourceTree = "<group>"; };
@@ -162,6 +200,13 @@
 				A10000000000000000000082 /* ChatTranscript.swift */,
 				A10000000000000000000008 /* ChatView.swift */,
 				A10000000000000000000009 /* ComposerBar.swift */,
+				E20000000000000000000001 /* FloorTurn.swift */,
+				E20000000000000000000003 /* ComposerTurnChip.swift */,
+				E20000000000000000000005 /* FloorRow.swift */,
+				E20000000000000000000007 /* FloorTargetHero.swift */,
+				E20000000000000000000009 /* FloorTargetColumn.swift */,
+				E2000000000000000000000B /* FloorSetRow.swift */,
+				E2000000000000000000000D /* GymFloorCard.swift */,
 				A100000000000000000000B9 /* VoiceSpectrum.metal */,
 				A100000000000000000000B7 /* VoiceSpectrumSurface.swift */,
 				A100000000000000000000B5 /* VoiceSpectrumView.swift */,
@@ -187,6 +232,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000014 /* ProgressChart.swift */,
+				E20000000000000000000025 /* FloorChart.swift */,
 			);
 			path = Progress;
 			sourceTree = "<group>";
@@ -198,6 +244,17 @@
 				A10000000000000000000084 /* ChartRange.swift */,
 				A10000000000000000000086 /* ChartRangePicker.swift */,
 				A10000000000000000000088 /* ExerciseChartCard.swift */,
+				E2000000000000000000000F /* FloorMetric.swift */,
+				E20000000000000000000011 /* FloorPlotPoint.swift */,
+				E20000000000000000000013 /* FloorSnapshot.swift */,
+				E20000000000000000000015 /* FloorSeries.swift */,
+				E20000000000000000000017 /* FloorFigure.swift */,
+				E20000000000000000000019 /* FloorRangeMenu.swift */,
+				E2000000000000000000001B /* FloorReadout.swift */,
+				E2000000000000000000001D /* FloorMetricChip.swift */,
+				E2000000000000000000001F /* FloorMetricBar.swift */,
+				E20000000000000000000021 /* FloorChartSection.swift */,
+				E20000000000000000000023 /* FloorEmptyChart.swift */,
 				A10000000000000000000090 /* ExerciseLogView.swift */,
 				A10000000000000000000092 /* ExerciseRoute.swift */,
 				A1000000000000000000008A /* ExerciseSetRow.swift */,
@@ -370,6 +427,25 @@
 			buildActionMask = 2147483647;
 			files = (
 				A100000000000000000000A0 /* BodyweightLogView.swift in Sources */,
+				E20000000000000000000002 /* FloorTurn.swift in Sources */,
+				E20000000000000000000004 /* ComposerTurnChip.swift in Sources */,
+				E20000000000000000000006 /* FloorRow.swift in Sources */,
+				E20000000000000000000008 /* FloorTargetHero.swift in Sources */,
+				E2000000000000000000000A /* FloorTargetColumn.swift in Sources */,
+				E2000000000000000000000C /* FloorSetRow.swift in Sources */,
+				E2000000000000000000000E /* GymFloorCard.swift in Sources */,
+				E20000000000000000000010 /* FloorMetric.swift in Sources */,
+				E20000000000000000000012 /* FloorPlotPoint.swift in Sources */,
+				E20000000000000000000014 /* FloorSnapshot.swift in Sources */,
+				E20000000000000000000016 /* FloorSeries.swift in Sources */,
+				E20000000000000000000018 /* FloorFigure.swift in Sources */,
+				E2000000000000000000001A /* FloorRangeMenu.swift in Sources */,
+				E2000000000000000000001C /* FloorReadout.swift in Sources */,
+				E2000000000000000000001E /* FloorMetricChip.swift in Sources */,
+				E20000000000000000000020 /* FloorMetricBar.swift in Sources */,
+				E20000000000000000000022 /* FloorChartSection.swift in Sources */,
+				E20000000000000000000024 /* FloorEmptyChart.swift in Sources */,
+				E20000000000000000000026 /* FloorChart.swift in Sources */,
 				A1000000000000000000001C /* AppCheckController.swift in Sources */,
 				A1000000000000000000001D /* AppMetrics.swift in Sources */,
 				A1000000000000000000001E /* AppSection.swift in Sources */,

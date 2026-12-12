@@ -5,6 +5,7 @@ struct ChatView: View {
     @ObservedObject var training: TrainingStore
     var openSidebar: () -> Void
     @State private var draft = ""
+    @State private var turn = FloorTurn.log
 
     var body: some View {
         NavigationStack {
@@ -16,11 +17,13 @@ struct ChatView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .safeAreaInset(edge: .bottom) {
                     VStack(alignment: .leading, spacing: 8) {
+                        GymFloorCard(training: training, busy: chat.activity != nil, log: logSet)
                         consentNotice
-                        ComposerBar(text: $draft, busy: chat.activity != nil, add: chat.openForm, send: submit, stop: chat.stop)
+                        ComposerBar(text: $draft, turn: $turn, busy: chat.activity != nil, add: chat.openForm, send: submit, stop: chat.stop)
                     }
                     .padding(.horizontal)
                     .padding(.bottom, 6)
+                    .background(AppPalette.canvas)
                 }
                 .alert("Gains Chat", isPresented: Binding(get: { chat.error != nil }, set: { if !$0 { chat.error = nil } })) {
                     Button("OK") { chat.error = nil }
@@ -60,6 +63,15 @@ struct ChatView: View {
     private func submit() {
         let submitted = draft
         draft = ""
-        chat.send(submitted)
+        if turn == .ask {
+            _ = chat.ask(submitted)
+        } else {
+            chat.send(submitted)
+        }
+    }
+
+    private func logSet(_ line: String) {
+        guard chat.activity == nil else { return }
+        chat.send(line)
     }
 }

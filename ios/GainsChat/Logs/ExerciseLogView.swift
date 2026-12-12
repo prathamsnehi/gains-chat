@@ -19,7 +19,14 @@ struct ExerciseLogView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                ExerciseChartCard(range: $range, points: training.points(exerciseID, range: range))
+                ExerciseChartCard(
+                    range: $range,
+                    points: training.points(exerciseID, range: range),
+                    floorStyle: true,
+                    history: training.history(exerciseID),
+                    formula: training.formula,
+                    displayUnit: training.unit
+                )
                 Text("History")
                     .font(.title2)
                     .bold()

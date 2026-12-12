@@ -5,6 +5,7 @@ import SwiftUI
 
 struct ComposerBar: View {
     @Binding var text: String
+    var turn: Binding<FloorTurn> = .constant(.log)
     let busy: Bool
     var add: () -> Void
     var send: () -> Void
@@ -23,28 +24,29 @@ struct ComposerBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TextField("Log a set or ask…", text: draftInput, axis: .vertical)
+            TextField(placeholder, text: draftInput, axis: .vertical)
+                .font(.title3)
                 .accessibilityIdentifier("chatDraft")
-                .lineLimit(1...5).padding(.horizontal, 8).padding(.top, 6)
+                .lineLimit(1)
+                .padding(.horizontal, 8)
+                .padding(.top, 10)
             if let status = speech.status {
-                Text(status).font(.caption).foregroundStyle(.secondary).padding(.leading, 8)
+                Text(status).font(.subheadline).foregroundStyle(.secondary).padding(.leading, 8)
             }
             HStack(spacing: 4) {
                 Menu { Button("Add a new exercise", systemImage: "plus", action: add) } label: {
                     Image(systemName: "plus").frame(width: 44, height: 44)
                 }.disabled(busy).accessibilityLabel("More actions")
-                Spacer()
-                Button {
-                    if speech.active { speech.stop() }
-                    else { speech.start(prefix: text) { text = $0 } }
-                } label: {
+                ComposerTurnChip(title: "Log", selected: turn.wrappedValue == .log, accessibilityID: "turnLog", choose: chooseLog)
+                ComposerTurnChip(title: "Ask", selected: turn.wrappedValue == .ask, accessibilityID: "turnAsk", choose: chooseAsk)
+                Spacer(minLength: 4)
+                Button(action: toggleDictation) {
                     Image(systemName: speech.active ? "stop.fill" : "mic").frame(width: 44, height: 44)
                 }.accessibilityLabel(speech.active ? "Stop dictation" : "Dictate message")
-                Button {
-                    if busy { stop() } else { speech.stop(); send() }
-                } label: {
+                Button(action: primaryAction) {
                     Image(systemName: busy ? "stop.circle.fill" : "arrow.up.circle.fill")
-                        .font(.title)
+                        .font(.system(size: 32))
+                        .foregroundStyle(AppPalette.accent)
                         .frame(width: 44, height: 44)
                 }
                 .disabled(!busy && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -69,6 +71,23 @@ struct ComposerBar: View {
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .shadow(color: .black.opacity(0.07), radius: 7, y: 2)
         .onDisappear { speech.stop() }
+    }
+
+    private var placeholder: String {
+        turn.wrappedValue == .log ? "Log a set or hold to speak" : "Ask a question"
+    }
+
+    private func chooseLog() { turn.wrappedValue = .log }
+
+    private func chooseAsk() { turn.wrappedValue = .ask }
+
+    private func toggleDictation() {
+        if speech.active { speech.stop() }
+        else { speech.start(prefix: text) { text = $0 } }
+    }
+
+    private func primaryAction() {
+        if busy { stop() } else { speech.stop(); send() }
     }
 }
 

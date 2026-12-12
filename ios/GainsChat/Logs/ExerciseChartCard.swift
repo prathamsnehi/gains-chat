@@ -5,14 +5,37 @@ struct ExerciseChartCard: View {
     @Binding var range: ChartRange
     var points: [ChartPoint]
     var showsRanges = true
+    var floorStyle = false
+    var history: [LiftRecord] = []
+    var formula: MaxFormula = .epley
+    var displayUnit: WeightUnit = .lb
     @State private var selection: String?
+    @State private var metric = FloorMetric.heaviest
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        Group {
+            if floorStyle {
+                if let snapshot = FloorSeries.snapshot(history: history, range: range, metric: metric, unit: displayUnit, formula: formula) {
+                    FloorChartSection(snapshot: snapshot, metric: $metric, range: $range, selection: $selection, unitLabel: displayUnit.label)
+                } else {
+                    FloorEmptyChart(range: $range)
+                }
+            } else {
+                legacyChart
+            }
+        }
+        .onChange(of: range) { _ in selection = nil }
+        .onChange(of: points.map(\.id)) { ids in
+            if let selection, !ids.contains(selection) { self.selection = nil }
+        }
+    }
+
+    private var legacyChart: some View {
         let summary = SeriesSummary.make(values: points.map {
             SeriesValue(date: $0.performedAt, value: $0.estimatedOneRepMax)
         })
-        VStack(alignment: .leading, spacing: AppMetrics.stack) {
+        return VStack(alignment: .leading, spacing: AppMetrics.stack) {
             if let latest = points.last, let summary {
                 SeriesReadout(
                     label: "Estimated 1RM",
@@ -49,10 +72,6 @@ struct ExerciseChartCard: View {
                 .frame(maxWidth: .infinity, minHeight: 140)
             }
             if showsRanges { ChartRangePicker(selection: $range) }
-        }
-        .onChange(of: range) { _ in selection = nil }
-        .onChange(of: points.map(\.id)) { ids in
-            if let selection, !ids.contains(selection) { self.selection = nil }
         }
     }
 
