@@ -3,12 +3,13 @@ import SwiftUI
 struct ChatView: View {
     @ObservedObject var chat: ChatStore
     @ObservedObject var training: TrainingStore
+    @ObservedObject var variation: VariationStore
     var openSidebar: () -> Void
     @State private var draft = ""
 
     var body: some View {
         NavigationStack {
-            ChatTranscript(chat: chat, training: training)
+            ChatTranscript(chat: chat, training: training, variation: variation)
                 .background(LinearGradient(colors: [AppPalette.accent.opacity(0.08), AppPalette.canvas],
                                            startPoint: .topTrailing, endPoint: .center))
                 .navigationTitle("Chat")

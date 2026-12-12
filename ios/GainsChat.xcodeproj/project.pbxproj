@@ -74,6 +74,30 @@
 		A10000000000000000000037 /* GainsCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* GainsCore */; };
 		A10000000000000000000038 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000036 /* FirebaseAppCheck */; };
 		A10000000000000000000051 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000050 /* FirebaseCore */; };
+		E20000000000000000000201 /* AddSetForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000101 /* AddSetForm.swift */; };
+		E20000000000000000000202 /* CoachCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000102 /* CoachCardView.swift */; };
+		E20000000000000000000203 /* CoachOptionButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000103 /* CoachOptionButton.swift */; };
+		E20000000000000000000204 /* CoachSuggestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000104 /* CoachSuggestion.swift */; };
+		E20000000000000000000205 /* DayRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000105 /* DayRule.swift */; };
+		E20000000000000000000206 /* SessionDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000106 /* SessionDay.swift */; };
+		E20000000000000000000207 /* SessionDetailContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000107 /* SessionDetailContent.swift */; };
+		E20000000000000000000208 /* SessionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000108 /* SessionDetailView.swift */; };
+		E20000000000000000000209 /* SessionExerciseBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000109 /* SessionExerciseBlock.swift */; };
+		E20000000000000000000210 /* SessionRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000110 /* SessionRoute.swift */; };
+		E20000000000000000000211 /* SessionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000111 /* SessionRow.swift */; };
+		E20000000000000000000212 /* SessionSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000112 /* SessionSet.swift */; };
+		E20000000000000000000213 /* SessionSetRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000113 /* SessionSetRow.swift */; };
+		E20000000000000000000214 /* SessionThreadCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000114 /* SessionThreadCard.swift */; };
+		E20000000000000000000215 /* TrendBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000115 /* TrendBadge.swift */; };
+		E20000000000000000000216 /* TrendComparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000116 /* TrendComparison.swift */; };
+		E20000000000000000000217 /* TrendPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000117 /* TrendPoint.swift */; };
+		E20000000000000000000218 /* TrendReadout.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000118 /* TrendReadout.swift */; };
+		E20000000000000000000219 /* TrendSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000119 /* TrendSample.swift */; };
+		E20000000000000000000220 /* TrendSentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000120 /* TrendSentence.swift */; };
+		E20000000000000000000221 /* TrendWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000121 /* TrendWindow.swift */; };
+		E20000000000000000000222 /* VariationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000122 /* VariationStore.swift */; };
+		E20000000000000000000223 /* WeeklyTrendChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000123 /* WeeklyTrendChart.swift */; };
+		E20000000000000000000224 /* WorkoutSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000124 /* WorkoutSession.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -122,6 +146,30 @@
 		A10000000000000000000092 /* ExerciseRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseRoute.swift; sourceTree = "<group>"; };
 		A10000000000000000000094 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A10000000000000000000098 /* SettingsExerciseRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsExerciseRow.swift; sourceTree = "<group>"; };
+		E20000000000000000000101 /* AddSetForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddSetForm.swift; sourceTree = "<group>"; };
+		E20000000000000000000102 /* CoachCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachCardView.swift; sourceTree = "<group>"; };
+		E20000000000000000000103 /* CoachOptionButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachOptionButton.swift; sourceTree = "<group>"; };
+		E20000000000000000000104 /* CoachSuggestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachSuggestion.swift; sourceTree = "<group>"; };
+		E20000000000000000000105 /* DayRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayRule.swift; sourceTree = "<group>"; };
+		E20000000000000000000106 /* SessionDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDay.swift; sourceTree = "<group>"; };
+		E20000000000000000000107 /* SessionDetailContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDetailContent.swift; sourceTree = "<group>"; };
+		E20000000000000000000108 /* SessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDetailView.swift; sourceTree = "<group>"; };
+		E20000000000000000000109 /* SessionExerciseBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionExerciseBlock.swift; sourceTree = "<group>"; };
+		E20000000000000000000110 /* SessionRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionRoute.swift; sourceTree = "<group>"; };
+		E20000000000000000000111 /* SessionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionRow.swift; sourceTree = "<group>"; };
+		E20000000000000000000112 /* SessionSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSet.swift; sourceTree = "<group>"; };
+		E20000000000000000000113 /* SessionSetRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSetRow.swift; sourceTree = "<group>"; };
+		E20000000000000000000114 /* SessionThreadCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionThreadCard.swift; sourceTree = "<group>"; };
+		E20000000000000000000115 /* TrendBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendBadge.swift; sourceTree = "<group>"; };
+		E20000000000000000000116 /* TrendComparison.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendComparison.swift; sourceTree = "<group>"; };
+		E20000000000000000000117 /* TrendPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendPoint.swift; sourceTree = "<group>"; };
+		E20000000000000000000118 /* TrendReadout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendReadout.swift; sourceTree = "<group>"; };
+		E20000000000000000000119 /* TrendSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendSample.swift; sourceTree = "<group>"; };
+		E20000000000000000000120 /* TrendSentence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendSentence.swift; sourceTree = "<group>"; };
+		E20000000000000000000121 /* TrendWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendWindow.swift; sourceTree = "<group>"; };
+		E20000000000000000000122 /* VariationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VariationStore.swift; sourceTree = "<group>"; };
+		E20000000000000000000123 /* WeeklyTrendChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyTrendChart.swift; sourceTree = "<group>"; };
+		E20000000000000000000124 /* WorkoutSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSession.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -235,6 +283,37 @@
 			path = Intelligence;
 			sourceTree = "<group>";
 		};
+		E200000000000000000000F0 /* Variation */ = {
+			isa = PBXGroup;
+			children = (
+				E20000000000000000000101 /* AddSetForm.swift */,
+				E20000000000000000000102 /* CoachCardView.swift */,
+				E20000000000000000000103 /* CoachOptionButton.swift */,
+				E20000000000000000000104 /* CoachSuggestion.swift */,
+				E20000000000000000000105 /* DayRule.swift */,
+				E20000000000000000000106 /* SessionDay.swift */,
+				E20000000000000000000107 /* SessionDetailContent.swift */,
+				E20000000000000000000108 /* SessionDetailView.swift */,
+				E20000000000000000000109 /* SessionExerciseBlock.swift */,
+				E20000000000000000000110 /* SessionRoute.swift */,
+				E20000000000000000000111 /* SessionRow.swift */,
+				E20000000000000000000112 /* SessionSet.swift */,
+				E20000000000000000000113 /* SessionSetRow.swift */,
+				E20000000000000000000114 /* SessionThreadCard.swift */,
+				E20000000000000000000115 /* TrendBadge.swift */,
+				E20000000000000000000116 /* TrendComparison.swift */,
+				E20000000000000000000117 /* TrendPoint.swift */,
+				E20000000000000000000118 /* TrendReadout.swift */,
+				E20000000000000000000119 /* TrendSample.swift */,
+				E20000000000000000000120 /* TrendSentence.swift */,
+				E20000000000000000000121 /* TrendWindow.swift */,
+				E20000000000000000000122 /* VariationStore.swift */,
+				E20000000000000000000123 /* WeeklyTrendChart.swift */,
+				E20000000000000000000124 /* WorkoutSession.swift */,
+			);
+			path = Variation;
+			sourceTree = "<group>";
+		};
 		A1000000000000000000003E /* GainsChat */ = {
 			isa = PBXGroup;
 			children = (
@@ -246,6 +325,7 @@
 				A10000000000000000000064 /* Persistence */,
 				A10000000000000000000063 /* Progress */,
 				A10000000000000000000097 /* Settings */,
+				E200000000000000000000F0 /* Variation */,
 				A10000000000000000000019 /* IntentRouter.mlmodel */,
 				A1000000000000000000001A /* Info.plist */,
 				A1000000000000000000001B /* GainsChat.entitlements */,
@@ -410,6 +490,30 @@
 				A10000000000000000000031 /* RootNavigationView.swift in Sources */,
 				A10000000000000000000032 /* SyncStatusButton.swift in Sources */,
 				A10000000000000000000033 /* TrainingStore.swift in Sources */,
+				E20000000000000000000201 /* AddSetForm.swift in Sources */,
+				E20000000000000000000202 /* CoachCardView.swift in Sources */,
+				E20000000000000000000203 /* CoachOptionButton.swift in Sources */,
+				E20000000000000000000204 /* CoachSuggestion.swift in Sources */,
+				E20000000000000000000205 /* DayRule.swift in Sources */,
+				E20000000000000000000206 /* SessionDay.swift in Sources */,
+				E20000000000000000000207 /* SessionDetailContent.swift in Sources */,
+				E20000000000000000000208 /* SessionDetailView.swift in Sources */,
+				E20000000000000000000209 /* SessionExerciseBlock.swift in Sources */,
+				E20000000000000000000210 /* SessionRoute.swift in Sources */,
+				E20000000000000000000211 /* SessionRow.swift in Sources */,
+				E20000000000000000000212 /* SessionSet.swift in Sources */,
+				E20000000000000000000213 /* SessionSetRow.swift in Sources */,
+				E20000000000000000000214 /* SessionThreadCard.swift in Sources */,
+				E20000000000000000000215 /* TrendBadge.swift in Sources */,
+				E20000000000000000000216 /* TrendComparison.swift in Sources */,
+				E20000000000000000000217 /* TrendPoint.swift in Sources */,
+				E20000000000000000000218 /* TrendReadout.swift in Sources */,
+				E20000000000000000000219 /* TrendSample.swift in Sources */,
+				E20000000000000000000220 /* TrendSentence.swift in Sources */,
+				E20000000000000000000221 /* TrendWindow.swift in Sources */,
+				E20000000000000000000222 /* VariationStore.swift in Sources */,
+				E20000000000000000000223 /* WeeklyTrendChart.swift in Sources */,
+				E20000000000000000000224 /* WorkoutSession.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

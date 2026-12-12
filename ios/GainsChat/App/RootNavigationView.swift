@@ -10,6 +10,7 @@ struct RootNavigationView: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @StateObject private var training: TrainingStore
     @StateObject private var chat: ChatStore
+    @StateObject private var variation: VariationStore
     @State private var section = AppSection.chat
     @State private var sidebarOpen = false
     @State private var sidebarProgress: CGFloat = 0
@@ -22,6 +23,7 @@ struct RootNavigationView: View {
     init(training: TrainingStore = TrainingStore(), chat: ChatStore? = nil) {
         _training = StateObject(wrappedValue: training)
         _chat = StateObject(wrappedValue: chat ?? ChatStore(training: training))
+        _variation = StateObject(wrappedValue: VariationStore())
     }
 
     var body: some View {
@@ -56,9 +58,9 @@ struct RootNavigationView: View {
 
     private var foreground: some View {
         ZStack {
-            ChatView(chat: chat, training: training, openSidebar: openSidebar)
+            ChatView(chat: chat, training: training, variation: variation, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .chat))
-            LogsView(training: training, openChat: { select(.chat) }, ask: askAboutLift, openSidebar: openSidebar)
+            LogsView(training: training, variation: variation, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .logs))
             SettingsView(training: training, chat: chat, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .settings))
@@ -159,12 +161,6 @@ struct RootNavigationView: View {
 
     private func dragProgress(travel: CGFloat, sidebarWidth: CGFloat) -> CGFloat {
         (sidebarOpen ? 1 : 0) + travel / max(1, sidebarWidth)
-    }
-
-    private func askAboutLift(_ question: String) -> Bool {
-        guard chat.ask(question) else { return false }
-        select(.chat)
-        return true
     }
 
     private func select(_ destination: AppSection) {
