@@ -2,12 +2,22 @@ import SwiftUI
 import UIKit
 
 struct RootNavigationView: View {
+    private enum SidebarDragPhase {
+        case idle, ignored, tracking
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @StateObject private var training: TrainingStore
     @StateObject private var chat: ChatStore
     @State private var section = AppSection.chat
     @State private var sidebarOpen = false
+    @State private var sidebarProgress: CGFloat = 0
+    @State private var sidebarDragPhase = SidebarDragPhase.idle
+    @GestureState private var sidebarDragActive = false
     @AccessibilityFocusState private var sidebarHeadingFocused: Bool
+
+    private var sidebarDirection: CGFloat { layoutDirection == .leftToRight ? 1 : -1 }
 
     init(training: TrainingStore = TrainingStore(), chat: ChatStore? = nil) {
         _training = StateObject(wrappedValue: training)
@@ -16,36 +26,54 @@ struct RootNavigationView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            let width = min(geometry.size.width * 0.86, 340)
             ZStack(alignment: .leading) {
-                ZStack {
-                    ChatView(chat: chat, training: training, openSidebar: openSidebar)
-                        .modifier(SectionVisibility(active: section == .chat))
-                    LogsView(training: training, openChat: { select(.chat) }, openSidebar: openSidebar)
-                        .modifier(SectionVisibility(active: section == .logs))
-                    SettingsView(training: training, chat: chat, openSidebar: openSidebar)
-                        .modifier(SectionVisibility(active: section == .settings))
-                }
-                .background(AppPalette.canvas.ignoresSafeArea())
-                .allowsHitTesting(!sidebarOpen)
-                .accessibilityHidden(sidebarOpen)
+                sidebar
+                    .frame(width: width)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .background(AppPalette.surface.ignoresSafeArea(edges: .vertical))
+                    .offset(x: -sidebarDirection * width * 0.15 * (1 - sidebarProgress))
+                    .allowsHitTesting(sidebarOpen)
+                    .accessibilityHidden(!sidebarOpen)
 
-                if sidebarOpen {
-                    Color.black.opacity(0.32)
-                        .ignoresSafeArea()
-                        .onTapGesture { setSidebar(open: false) }
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
-
-                    sidebar
-                        .frame(width: min(geometry.size.width * 0.86, 340))
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .background(AppPalette.surface.ignoresSafeArea(edges: .vertical))
-                        .shadow(color: .black.opacity(0.14), radius: 16, x: 4)
-                        .transition(reduceMotion ? .opacity : .move(edge: .leading))
-                }
+                foreground
+                    .offset(x: sidebarDirection * width * sidebarProgress)
             }
+            .background(AppPalette.surface.ignoresSafeArea())
+            // Native back gestures retain the leading edge in Logs and Settings.
+            .simultaneousGesture(
+                sidebarDrag(containerWidth: geometry.size.width, sidebarWidth: width),
+                including: !reduceMotion && (sidebarOpen || section == .chat) ? .all : .subviews
+            )
         }
         .tint(AppPalette.accent)
+        .onChange(of: sidebarOpen) { sidebarHeadingFocused = $0 }
+        .onChange(of: sidebarDragActive) { active in
+            guard !active, sidebarDragPhase != .idle else { return }
+            setSidebar(open: sidebarOpen)
+        }
+    }
+
+    private var foreground: some View {
+        ZStack {
+            ChatView(chat: chat, training: training, openSidebar: openSidebar)
+                .modifier(SectionVisibility(active: section == .chat))
+            LogsView(training: training, openChat: { select(.chat) }, ask: askAboutLift, openSidebar: openSidebar)
+                .modifier(SectionVisibility(active: section == .logs))
+            SettingsView(training: training, chat: chat, openSidebar: openSidebar)
+                .modifier(SectionVisibility(active: section == .settings))
+        }
+        .background(AppPalette.canvas.ignoresSafeArea())
+        .allowsHitTesting(!sidebarOpen)
+        .accessibilityHidden(sidebarOpen)
+        .overlay {
+            Color.black.opacity(0.32 * sidebarProgress)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { setSidebar(open: false) }
+                .allowsHitTesting(sidebarOpen)
+                .accessibilityHidden(true)
+        }
     }
 
     private var sidebar: some View {
@@ -97,13 +125,46 @@ struct RootNavigationView: View {
         }
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { setSidebar(open: false) }
-        .onAppear { sidebarHeadingFocused = true }
     }
 
     private func openSidebar() {
-        // Resign the active text input without clearing a draft or search query.
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         setSidebar(open: true)
+    }
+
+    private func sidebarDrag(containerWidth: CGFloat, sidebarWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 12)
+            .updating($sidebarDragActive) { _, active, _ in active = true }
+            .onChanged { value in
+                let travel = value.translation.width * sidebarDirection
+                if sidebarDragPhase == .idle {
+                    let edgeDistance = sidebarDirection > 0 ? value.startLocation.x : containerWidth - value.startLocation.x
+                    let startsAtEdge = edgeDistance <= 28
+                    let horizontal = abs(travel) > abs(value.translation.height) * 1.5
+                    let headsTowardTarget = sidebarOpen ? travel < 0 : startsAtEdge && travel > 0
+                    sidebarDragPhase = horizontal && headsTowardTarget ? .tracking : .ignored
+                }
+                guard sidebarDragPhase == .tracking else { return }
+                sidebarProgress = min(1, max(0, dragProgress(travel: travel, sidebarWidth: sidebarWidth)))
+            }
+            .onEnded { value in
+                guard sidebarDragPhase == .tracking else {
+                    sidebarDragPhase = .idle
+                    return
+                }
+                let predictedTravel = value.predictedEndTranslation.width * sidebarDirection
+                let target = dragProgress(travel: predictedTravel, sidebarWidth: sidebarWidth)
+                setSidebar(open: target >= 0.5)
+            }
+    }
+
+    private func dragProgress(travel: CGFloat, sidebarWidth: CGFloat) -> CGFloat {
+        (sidebarOpen ? 1 : 0) + travel / max(1, sidebarWidth)
+    }
+
+    private func askAboutLift(_ question: String) -> Bool {
+        guard chat.ask(question) else { return false }
+        select(.chat)
+        return true
     }
 
     private func select(_ destination: AppSection) {
@@ -112,8 +173,14 @@ struct RootNavigationView: View {
     }
 
     private func setSidebar(open: Bool) {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
-            sidebarOpen = open
+        if open && !sidebarOpen {
+            // Resign the active input while preserving its draft or search query.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+        sidebarOpen = open
+        sidebarDragPhase = .idle
+        withAnimation(reduceMotion ? nil : .interactiveSpring(response: 0.30, dampingFraction: 0.94, blendDuration: 0)) {
+            sidebarProgress = open ? 1 : 0
         }
     }
 }

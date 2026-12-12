@@ -18,7 +18,10 @@ struct ChatClient {
         request.httpMethod = "POST"
         request.timeoutInterval = 65
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(try await token(), forHTTPHeaderField: "X-Firebase-AppCheck")
+        let appCheckToken = try await token()
+        if !appCheckToken.isEmpty {
+            request.setValue(appCheckToken, forHTTPHeaderField: "X-Firebase-AppCheck")
+        }
         request.httpBody = try JSONSerialization.data(withJSONObject: ["input": input, "displayUnit": unit])
         let (bytes, response) = try await session.bytes(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }

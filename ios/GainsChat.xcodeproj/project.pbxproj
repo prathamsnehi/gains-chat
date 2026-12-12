@@ -29,6 +29,7 @@
 
 
 /* Begin PBXBuildFile section */
+		A100000000000000000000A0 /* BodyweightLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A1 /* BodyweightLogView.swift */; };
 		A1000000000000000000001C /* AppCheckController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* AppCheckController.swift */; };
 		A1000000000000000000001D /* AppMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* AppMetrics.swift */; };
 		A1000000000000000000001E /* AppSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* AppSection.swift */; };
@@ -38,6 +39,14 @@
 		A10000000000000000000022 /* ChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* ChatStore.swift */; };
 		A10000000000000000000023 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* ChatView.swift */; };
 		A10000000000000000000024 /* ComposerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* ComposerBar.swift */; };
+		A100000000000000000000B4 /* VoiceSpectrumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B5 /* VoiceSpectrumView.swift */; };
+		A100000000000000000000B6 /* VoiceSpectrumSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B7 /* VoiceSpectrumSurface.swift */; };
+		A100000000000000000000B8 /* VoiceSpectrum.metal in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B9 /* VoiceSpectrum.metal */; };
+		C10000000000000000000002 /* AsciiPulse.metal in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000001 /* AsciiPulse.metal */; };
+		C10000000000000000000004 /* AsciiPulseSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000003 /* AsciiPulseSurface.swift */; };
+		C10000000000000000000006 /* AsciiPulseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000005 /* AsciiPulseView.swift */; };
+		C10000000000000000000008 /* AsciiPulseStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000007 /* AsciiPulseStyle.swift */; };
+		C1000000000000000000000A /* LoggedSetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000009 /* LoggedSetCard.swift */; };
 		A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* CoreMLIntentScorer.swift */; };
 		A10000000000000000000026 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* EmptyStateView.swift */; };
 		A10000000000000000000027 /* GainsChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* GainsChatApp.swift */; };
@@ -77,6 +86,14 @@
 		A10000000000000000000007 /* ChatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000008 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		A10000000000000000000009 /* ComposerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerBar.swift; sourceTree = "<group>"; };
+		A100000000000000000000B5 /* VoiceSpectrumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSpectrumView.swift; sourceTree = "<group>"; };
+		A100000000000000000000B7 /* VoiceSpectrumSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSpectrumSurface.swift; sourceTree = "<group>"; };
+		A100000000000000000000B9 /* VoiceSpectrum.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = VoiceSpectrum.metal; sourceTree = "<group>"; };
+		C10000000000000000000001 /* AsciiPulse.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = AsciiPulse.metal; sourceTree = "<group>"; };
+		C10000000000000000000003 /* AsciiPulseSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsciiPulseSurface.swift; sourceTree = "<group>"; };
+		C10000000000000000000005 /* AsciiPulseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsciiPulseView.swift; sourceTree = "<group>"; };
+		C10000000000000000000007 /* AsciiPulseStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsciiPulseStyle.swift; sourceTree = "<group>"; };
+		C10000000000000000000009 /* LoggedSetCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoggedSetCard.swift; sourceTree = "<group>"; };
 		A1000000000000000000000A /* CoreMLIntentScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLIntentScorer.swift; sourceTree = "<group>"; };
 		A1000000000000000000000B /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		A1000000000000000000000C /* GainsChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatApp.swift; sourceTree = "<group>"; };
@@ -94,6 +111,7 @@
 		A10000000000000000000041 /* GainsChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GainsChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000080 /* AppPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPalette.swift; sourceTree = "<group>"; };
 		A10000000000000000000082 /* ChatTranscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatTranscript.swift; sourceTree = "<group>"; };
+		A100000000000000000000A1 /* BodyweightLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyweightLogView.swift; sourceTree = "<group>"; };
 		A10000000000000000000084 /* ChartRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRange.swift; sourceTree = "<group>"; };
 		A10000000000000000000086 /* ChartRangePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRangePicker.swift; sourceTree = "<group>"; };
 		A10000000000000000000088 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
@@ -144,6 +162,14 @@
 				A10000000000000000000082 /* ChatTranscript.swift */,
 				A10000000000000000000008 /* ChatView.swift */,
 				A10000000000000000000009 /* ComposerBar.swift */,
+				A100000000000000000000B9 /* VoiceSpectrum.metal */,
+				A100000000000000000000B7 /* VoiceSpectrumSurface.swift */,
+				A100000000000000000000B5 /* VoiceSpectrumView.swift */,
+				C10000000000000000000001 /* AsciiPulse.metal */,
+				C10000000000000000000003 /* AsciiPulseSurface.swift */,
+				C10000000000000000000005 /* AsciiPulseView.swift */,
+				C10000000000000000000007 /* AsciiPulseStyle.swift */,
+				C10000000000000000000009 /* LoggedSetCard.swift */,
 				A10000000000000000000012 /* LogConfirmation.swift */,
 			);
 			path = Chat;
@@ -168,6 +194,7 @@
 		A10000000000000000000096 /* Logs */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000A1 /* BodyweightLogView.swift */,
 				A10000000000000000000084 /* ChartRange.swift */,
 				A10000000000000000000086 /* ChartRangePicker.swift */,
 				A10000000000000000000088 /* ExerciseChartCard.swift */,
@@ -342,6 +369,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A100000000000000000000A0 /* BodyweightLogView.swift in Sources */,
 				A1000000000000000000001C /* AppCheckController.swift in Sources */,
 				A1000000000000000000001D /* AppMetrics.swift in Sources */,
 				A1000000000000000000001E /* AppSection.swift in Sources */,
@@ -351,6 +379,14 @@
 				A10000000000000000000022 /* ChatStore.swift in Sources */,
 				A10000000000000000000023 /* ChatView.swift in Sources */,
 				A10000000000000000000024 /* ComposerBar.swift in Sources */,
+				A100000000000000000000B4 /* VoiceSpectrumView.swift in Sources */,
+				A100000000000000000000B6 /* VoiceSpectrumSurface.swift in Sources */,
+				A100000000000000000000B8 /* VoiceSpectrum.metal in Sources */,
+				C10000000000000000000002 /* AsciiPulse.metal in Sources */,
+				C10000000000000000000004 /* AsciiPulseSurface.swift in Sources */,
+				C10000000000000000000006 /* AsciiPulseView.swift in Sources */,
+				C10000000000000000000008 /* AsciiPulseStyle.swift in Sources */,
+				C1000000000000000000000A /* LoggedSetCard.swift in Sources */,
 				A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */,
 				A10000000000000000000026 /* EmptyStateView.swift in Sources */,
 				A10000000000000000000027 /* GainsChatApp.swift in Sources */,

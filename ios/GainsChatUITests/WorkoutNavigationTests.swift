@@ -2,6 +2,65 @@ import XCTest
 
 final class WorkoutNavigationTests: XCTestCase {
     @MainActor
+    func testSidebarDragAndTapOutside() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--workout-ui-test"]
+        app.launch()
+
+        let menu = app.buttons["Open navigation"]
+        let close = app.buttons["Close navigation"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertFalse(close.exists)
+
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.48))
+        let shortReveal = app.coordinate(withNormalizedOffset: CGVector(dx: 0.21, dy: 0.48))
+        let longReveal = app.coordinate(withNormalizedOffset: CGVector(dx: 0.69, dy: 0.48))
+        let vertical = app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.70))
+
+        edge.press(forDuration: 0.05, thenDragTo: vertical, withVelocity: .slow, thenHoldForDuration: 0.15)
+        XCTAssertFalse(close.exists)
+        edge.press(forDuration: 0.05, thenDragTo: shortReveal, withVelocity: .slow, thenHoldForDuration: 0.15)
+        XCTAssertFalse(close.exists)
+        edge.press(forDuration: 0.05, thenDragTo: longReveal, withVelocity: .slow, thenHoldForDuration: 0.15)
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertFalse(menu.isHittable)
+
+        longReveal.press(forDuration: 0.05, thenDragTo: edge, withVelocity: .slow, thenHoldForDuration: 0.15)
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertFalse(close.exists)
+
+        menu.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.48)).tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertFalse(close.exists)
+    }
+
+    @MainActor
+    func testNewLoggedSetCardSupportsEditAndUndo() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--workout-ui-test"]
+        app.launch()
+
+        let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10))
+        draft.tap()
+        draft.typeText("bp 155 5")
+        app.buttons["Send"].tap()
+
+        let cards = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "loggedSetCard."))
+        let latest = try XCTUnwrap(cards.allElementsBoundByIndex.last)
+        let card = app.otherElements[latest.identifier]
+        card.buttons["Edit"].tap()
+        let editor = app.navigationBars["Edit set"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.buttons["Cancel"].tap()
+        card.buttons["Undo"].tap()
+        XCTAssertTrue(app.staticTexts["Change undone."].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(card.exists)
+    }
+
+    @MainActor
     func testLoggedSetIsReachableFromLog() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]

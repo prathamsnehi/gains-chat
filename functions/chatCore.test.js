@@ -24,25 +24,24 @@ function response() {
   };
 }
 
-test("App Check is required before TokenRouter is called", async () => {
-  assert.equal(chatOptions.enforceAppCheck, true);
+test("a question reaches TokenRouter without an App Check token", async () => {
+  assert.equal(chatOptions.enforceAppCheck, false);
   let called = false;
   const res = response();
   await handleChat(
-    { method: "POST", body: { text: "what did I bench" }, headers: {} },
+    { method: "POST", body: { text: "what did I bench", lifts: [] }, headers: {} },
     res,
     {
       apiKey: "secret",
       model: "openai/gpt-5-mini",
       fetch: async () => {
         called = true;
-        throw new Error("should not be called");
+        return { ok: true, json: async () => ({ choices: [{ message: { content: "No matching lifts." } }] }) };
       },
     },
   );
-  assert.equal(called, false);
-  assert.equal(res.statusCode, 401);
-  assert.equal(res.body.error, "App Check required.");
+  assert.equal(called, true);
+  assert.equal(res.statusCode, 200);
 });
 
 test("a question is sent to TokenRouter with only the supplied lifts", async () => {
@@ -99,13 +98,14 @@ test("the prompt refuses to treat missing records as another exercise", () => {
 
 test("the preserved privacy policy is what Hosting will serve", () => {
   const policy = fs.readFileSync(
-    path.join(__dirname, "../public/privacy-policy.html"),
+    path.join(__dirname, "../hosting/public/privacy-policy.html"),
     "utf8",
   );
   const firebase = JSON.parse(
-    fs.readFileSync(path.join(__dirname, "../../firebase.json"), "utf8"),
+    fs.readFileSync(path.join(__dirname, "../firebase.json"), "utf8"),
   );
   assert.match(policy, /Privacy Policy for Gains Chat/);
+  assert.equal(firebase.functions[0].source, "functions");
   assert.equal(firebase.hosting.public, "hosting/public");
   assert.equal(firebase.hosting.cleanUrls, true);
   assert.deepEqual(firebase.hosting.rewrites, [

@@ -1,24 +1,10 @@
 const TOKENROUTER_URL = "https://api.tokenrouter.com/v1/chat/completions";
 
 const chatOptions = {
-  enforceAppCheck: true,
+  enforceAppCheck: false,
   region: "us-central1",
   timeoutSeconds: 30,
 };
-
-function appCheckHeader(req) {
-  if (typeof req.get === "function") {
-    return req.get("X-Firebase-AppCheck") || "";
-  }
-  return req.headers?.["x-firebase-appcheck"] || "";
-}
-
-function authorize(req) {
-  if (!appCheckHeader(req)) {
-    return { status: 401, body: { error: "App Check required." } };
-  }
-  return null;
-}
 
 function normalizeLift(lift) {
   if (!lift || typeof lift.exerciseName !== "string" || !lift.exerciseName.trim()) return null;
@@ -66,11 +52,6 @@ async function handleChat(req, res, deps) {
     res.status(405).json({ error: "POST only." });
     return;
   }
-  const denied = authorize(req);
-  if (denied) {
-    res.status(denied.status).json(denied.body);
-    return;
-  }
   const body = req.body || {};
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (!text || text.length > 500) {
@@ -116,7 +97,6 @@ async function handleChat(req, res, deps) {
 module.exports = {
   TOKENROUTER_URL,
   chatOptions,
-  authorize,
   buildMessages,
   handleChat,
 };

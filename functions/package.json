@@ -1,5 +1,5 @@
 {
-  "name": "gains-chat-hosting",
+  "name": "gains-chat-functions",
   "private": true,
   "main": "index.js",
   "engines": {

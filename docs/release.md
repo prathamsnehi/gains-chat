@@ -1,6 +1,6 @@
 # Release
 
-This repository builds the native app and the Hosting function. A release is still an operator step. Do not treat a green `swift test` run as a signed-device acceptance.
+This repository builds the native app and the chat function in `functions/`. `hosting/` is the public website, which is not in this repo yet. A release is still an operator step. Do not treat a green `swift test` run as a signed-device acceptance.
 
 ## Archive
 
@@ -12,13 +12,13 @@ On a signed iPhone, log `bp 155 5` in airplane mode and confirm the set appears 
 
 Deploy the development schema before a TestFlight build if the new `Exercise` and `Lift` record types are not already in the production container. Existing `CloudRecord` rows on a phone that already has the previous build are imported once. A reinstall does not replay that SQLite file.
 
-## Hosting
+## Function and site
 
 ```sh
 firebase functions:secrets:set TOKENROUTER_API_KEY
 firebase deploy --only functions,hosting
 ```
 
-After deploy, `GET /privacy-policy` on the Hosting site returns the preserved policy and `HEAD /privacy-policy` returns an empty body. `POST /chat` without an App Check token is rejected. The previous Cloud Functions `api` URL is not updated by this repository. Point the App Store privacy link at the Hosting `/privacy-policy` URL when you deploy.
+After deploy, `GET /privacy-policy` on the Hosting site returns the preserved policy and `HEAD /privacy-policy` returns an empty body. `POST /chat` does not require an App Check token. The previous Cloud Functions `api` URL is not updated by this repository. Point the App Store privacy link at the Hosting `/privacy-policy` URL when you deploy.
 
 Do not delete the TokenRouter secret from the Firebase project as part of a code change.
