@@ -9,33 +9,46 @@ struct LogsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    TextField("Search sessions", text: $query)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("sessionSearch")
                     NavigationLink {
                         BodyweightLogView(training: training)
                     } label: {
                         LabeledContent("Bodyweight", value: bodyweightText)
+                            .padding(14)
+                            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppMetrics.cardRadius, style: .continuous))
                     }
-                }
-                if days.isEmpty {
-                    Text("No sessions matching “\(query)”")
-                    Button("Clear search") { query = "" }
-                } else {
-                    ForEach(days) { day in
-                        Section(day.title) {
-                            ForEach(day.sessions) { session in
-                                NavigationLink(value: SessionRoute(id: session.id)) {
-                                    SessionRow(session: session)
+                    .buttonStyle(.plain)
+                    if days.isEmpty {
+                        Text("No sessions matching “\(query)”")
+                            .foregroundStyle(.secondary)
+                        Button("Clear search") { query = "" }
+                    } else {
+                        ForEach(days) { day in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(day.title)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                ForEach(day.sessions) { session in
+                                    NavigationLink(value: SessionRoute(id: session.id)) {
+                                        SessionRow(session: session)
+                                            .padding(14)
+                                            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppMetrics.cardRadius, style: .continuous))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("session.\(session.id)")
                                 }
                             }
                         }
                     }
                 }
+                .padding(16)
             }
             .accessibilityIdentifier("logSessions")
-            .scrollContentBackground(.hidden)
             .background(AppPalette.canvas)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sessions")
             .navigationTitle("Log")
             .toolbar { SidebarButton(action: openSidebar) }
             .navigationDestination(for: SessionRoute.self) { route in

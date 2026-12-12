@@ -11,14 +11,14 @@ struct ChatTranscript: View {
                 LazyVStack(alignment: .leading, spacing: 18) {
                     DayRule(title: "Today")
                     CoachCardView(variation: variation).id("coach")
-                    if variation.coach.phase == .confirmed, let session = variation.openSession {
-                        SessionThreadCard(session: session)
-                    }
                     TrendSentence(
                         comparison: variation.comparison(exercise: "Bench Press", window: .week),
                         identifier: "trendSentence.chat"
                     )
                     .id("trendSentence.chat")
+                    if variation.coach.phase == .confirmed, let session = variation.openSession {
+                        SessionThreadCard(session: session)
+                    }
                     ForEach(chat.messages) { message in
                         ChatMessageRow(message: message, training: training, chat: chat).id(message.id)
                     }

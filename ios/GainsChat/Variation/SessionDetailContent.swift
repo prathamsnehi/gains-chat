@@ -8,6 +8,7 @@ struct SessionDetailContent: View {
     @Binding var draftExercise: String
     @Binding var draftWeight: String
     @Binding var draftReps: String
+    var focused: FocusState<DraftField?>.Binding
     var add: @MainActor () -> Void
 
     var body: some View {
@@ -40,6 +41,7 @@ struct SessionDetailContent: View {
                     exercise: $draftExercise,
                     weight: $draftWeight,
                     reps: $draftReps,
+                    focused: focused,
                     add: add
                 )
             }
