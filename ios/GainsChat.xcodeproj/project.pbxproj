@@ -29,6 +29,12 @@
 
 
 /* Begin PBXBuildFile section */
+		A100000000000000000000C0 /* GlanceBucket.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C1 /* GlanceBucket.swift */; };
+		A100000000000000000000C2 /* GlanceSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C3 /* GlanceSession.swift */; };
+		A100000000000000000000C4 /* GlanceSeries.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C5 /* GlanceSeries.swift */; };
+		A100000000000000000000C6 /* QuietSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C7 /* QuietSummaryView.swift */; };
+		A100000000000000000000C8 /* GlanceChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C9 /* GlanceChart.swift */; };
+		A100000000000000000000CA /* ShortSetLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000CB /* ShortSetLog.swift */; };
 		A100000000000000000000A0 /* BodyweightLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A1 /* BodyweightLogView.swift */; };
 		A1000000000000000000001C /* AppCheckController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* AppCheckController.swift */; };
 		A1000000000000000000001D /* AppMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* AppMetrics.swift */; };
@@ -112,6 +118,12 @@
 		A10000000000000000000080 /* AppPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPalette.swift; sourceTree = "<group>"; };
 		A10000000000000000000082 /* ChatTranscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatTranscript.swift; sourceTree = "<group>"; };
 		A100000000000000000000A1 /* BodyweightLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyweightLogView.swift; sourceTree = "<group>"; };
+		A100000000000000000000C1 /* GlanceBucket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceBucket.swift; sourceTree = "<group>"; };
+		A100000000000000000000C3 /* GlanceSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceSession.swift; sourceTree = "<group>"; };
+		A100000000000000000000C5 /* GlanceSeries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceSeries.swift; sourceTree = "<group>"; };
+		A100000000000000000000C7 /* QuietSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietSummaryView.swift; sourceTree = "<group>"; };
+		A100000000000000000000C9 /* GlanceChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceChart.swift; sourceTree = "<group>"; };
+		A100000000000000000000CB /* ShortSetLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortSetLog.swift; sourceTree = "<group>"; };
 		A10000000000000000000084 /* ChartRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRange.swift; sourceTree = "<group>"; };
 		A10000000000000000000086 /* ChartRangePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRangePicker.swift; sourceTree = "<group>"; };
 		A10000000000000000000088 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
@@ -196,6 +208,12 @@
 			children = (
 				A100000000000000000000A1 /* BodyweightLogView.swift */,
 				A10000000000000000000084 /* ChartRange.swift */,
+				A100000000000000000000C1 /* GlanceBucket.swift */,
+				A100000000000000000000C9 /* GlanceChart.swift */,
+				A100000000000000000000C5 /* GlanceSeries.swift */,
+				A100000000000000000000C3 /* GlanceSession.swift */,
+				A100000000000000000000C7 /* QuietSummaryView.swift */,
+				A100000000000000000000CB /* ShortSetLog.swift */,
 				A10000000000000000000086 /* ChartRangePicker.swift */,
 				A10000000000000000000088 /* ExerciseChartCard.swift */,
 				A10000000000000000000090 /* ExerciseLogView.swift */,
@@ -370,6 +388,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				A100000000000000000000A0 /* BodyweightLogView.swift in Sources */,
+				A100000000000000000000C0 /* GlanceBucket.swift in Sources */,
+				A100000000000000000000C2 /* GlanceSession.swift in Sources */,
+				A100000000000000000000C4 /* GlanceSeries.swift in Sources */,
+				A100000000000000000000C6 /* QuietSummaryView.swift in Sources */,
+				A100000000000000000000C8 /* GlanceChart.swift in Sources */,
+				A100000000000000000000CA /* ShortSetLog.swift in Sources */,
 				A1000000000000000000001C /* AppCheckController.swift in Sources */,
 				A1000000000000000000001D /* AppMetrics.swift in Sources */,
 				A1000000000000000000001E /* AppSection.swift in Sources */,

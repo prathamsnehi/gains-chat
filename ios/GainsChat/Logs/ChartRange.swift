@@ -28,7 +28,7 @@ enum ChartRange: String, CaseIterable, Identifiable {
         return date >= start
     }
 
-    private func startDate(from now: Date, calendar: Calendar) -> Date? {
+    func startDate(from now: Date, calendar: Calendar) -> Date? {
         switch self {
         case .twoWeeks:
             calendar.date(byAdding: .day, value: -14, to: now)

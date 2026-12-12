@@ -9,9 +9,8 @@ struct ChatView: View {
     var body: some View {
         NavigationStack {
             ChatTranscript(chat: chat, training: training)
-                .background(LinearGradient(colors: [AppPalette.accent.opacity(0.08), AppPalette.canvas],
-                                           startPoint: .topTrailing, endPoint: .center))
-                .navigationTitle("Chat")
+                .background(AppPalette.canvas)
+                .navigationTitle("")
                 .toolbar { SidebarButton(action: openSidebar) }
                 .navigationBarTitleDisplayMode(.inline)
                 .safeAreaInset(edge: .bottom) {
