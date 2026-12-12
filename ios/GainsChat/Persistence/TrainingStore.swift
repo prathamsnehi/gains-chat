@@ -57,6 +57,38 @@ final class TrainingStore: ObservableObject {
         Task { await refreshSyncStatus() }
     }
 
+    /// In-memory sample history for an empty library. Nothing is written until the person logs a set.
+    func showCalmSampleIfEmpty() {
+        guard exercises.isEmpty, lifts.isEmpty else { return }
+        let calendar = Calendar.current
+        let now = Date()
+        exercises = [
+            KnownExercise(id: "calm-bench", name: "Bench Press", aliases: ["bench press", "bench"], factorsBodyweight: false),
+            KnownExercise(id: "calm-squat", name: "Back Squat", aliases: ["squat", "back squat"], factorsBodyweight: false),
+        ]
+        let rows: [(id: String, name: String, weight: Double, reps: Double, daysAgo: Int)] = [
+            ("calm-bench", "Bench Press", 155, 5, 21),
+            ("calm-bench", "Bench Press", 165, 5, 14),
+            ("calm-bench", "Bench Press", 175, 5, 7),
+            ("calm-bench", "Bench Press", 185, 5, 1),
+            ("calm-squat", "Back Squat", 225, 5, 20),
+            ("calm-squat", "Back Squat", 235, 5, 13),
+            ("calm-squat", "Back Squat", 245, 3, 6),
+        ]
+        lifts = rows.compactMap { row in
+            guard let date = calendar.date(byAdding: .day, value: -row.daysAgo, to: now) else { return nil }
+            return LiftRecord(
+                id: "calm-\(row.id)-\(row.daysAgo)",
+                exerciseID: row.id,
+                exerciseName: row.name,
+                weight: row.weight,
+                reps: row.reps,
+                unit: .lb,
+                performedAt: date
+            )
+        }
+    }
+
     func reload() {
         let library = persistence.loadLibrary()
         exercises = library.exercises.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }

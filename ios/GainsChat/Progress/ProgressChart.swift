@@ -35,7 +35,7 @@ struct ProgressChart: View {
                 x: .value("Date", point.performedAt),
                 y: .value("Value", point.estimatedOneRepMax)
             )
-            .foregroundStyle(AppPalette.accent.opacity(0.22))
+            .foregroundStyle(AppPalette.accent.opacity(0.10))
             LineMark(
                 x: .value("Date", point.performedAt),
                 y: .value("Value", point.estimatedOneRepMax)
@@ -43,7 +43,17 @@ struct ProgressChart: View {
             .foregroundStyle(AppPalette.accent)
             .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
         }
+        .chartYScale(domain: yDomain)
         .chartYAxisLabel(points.last?.unit.label ?? "")
+    }
+
+    /// Pads the axis around the points so the line is the shape, and the headline carries the value.
+    private var yDomain: ClosedRange<Double> {
+        let values = points.map(\.estimatedOneRepMax)
+        guard let low = values.min(), let high = values.max() else { return 0...1 }
+        let pad = max((high - low) * 0.35, max(high * 0.06, 2))
+        let lower = low - pad
+        return (lower > 0 ? lower : low * 0.9)...(high + pad)
     }
 
     @ViewBuilder

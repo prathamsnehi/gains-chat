@@ -3,23 +3,27 @@ import SwiftUI
 struct ChatTranscript: View {
     @ObservedObject var chat: ChatStore
     @ObservedObject var training: TrainingStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var suggest: (String) -> Void
 
     var body: some View {
         if chat.messages.isEmpty {
-            VStack(spacing: 10) {
-                ZStack {
-                    if !reduceMotion {
-                        AsciiPulseView(style: .ambient, reduceMotion: false)
-                            .frame(width: 140, height: 96)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                    Image(systemName: "figure.strengthtraining.traditional").font(.largeTitle).foregroundStyle(.secondary)
+            VStack(spacing: 16) {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.largeTitle)
+                    .foregroundStyle(.secondary)
+                Text("Log a top set")
+                    .font(.title2.bold())
+                Text("Type a set, or log the one already filled in.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 8) {
+                    suggestion("bp 185 5")
+                    suggestion("How is bench trending?")
                 }
-                Text("Log a top set").font(.title2.bold())
-                Text("Try “bp 155 5” or ask about your progress.").font(.subheadline).foregroundStyle(.secondary)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
@@ -35,5 +39,15 @@ struct ChatTranscript: View {
                 .scrollDismissesKeyboard(.interactively)
             }
         }
+    }
+
+    private func suggestion(_ text: String) -> some View {
+        Button(text) { suggest(text) }
+            .buttonStyle(.plain)
+            .font(.subheadline)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: AppMetrics.minimumTap, alignment: .leading)
+            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }

@@ -5,13 +5,14 @@ import SwiftUI
 
 struct ComposerBar: View {
     @Binding var text: String
+    var placeholder = "Log a set or ask"
     let busy: Bool
     var add: () -> Void
     var send: () -> Void
     var stop: () -> Void
     @StateObject private var speech = DraftDictation()
     @State private var typingBeat: UInt = 0
-    private let cornerRadius: CGFloat = 23
+    private let cornerRadius: CGFloat = 26
 
     private var draftInput: Binding<String> {
         Binding(get: { text }, set: { draft in
@@ -23,51 +24,68 @@ struct ComposerBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TextField("Log a set or ask…", text: draftInput, axis: .vertical)
-                .accessibilityIdentifier("chatDraft")
-                .lineLimit(1...5).padding(.horizontal, 8).padding(.top, 6)
             if let status = speech.status {
-                Text(status).font(.caption).foregroundStyle(.secondary).padding(.leading, 8)
+                Text(status).font(.caption).foregroundStyle(.secondary).padding(.leading, 14)
             }
-            HStack(spacing: 4) {
+            HStack(alignment: .bottom, spacing: 2) {
                 Menu { Button("Add a new exercise", systemImage: "plus", action: add) } label: {
-                    Image(systemName: "plus").frame(width: 44, height: 44)
-                }.disabled(busy).accessibilityLabel("More actions")
-                Spacer()
+                    Image(systemName: "plus")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                }
+                .disabled(busy)
+                .accessibilityLabel("More actions")
+                TextField(placeholder, text: draftInput, axis: .vertical)
+                    .accessibilityIdentifier("chatDraft")
+                    .lineLimit(1...5)
+                    .padding(.vertical, 10)
                 Button {
                     if speech.active { speech.stop() }
                     else { speech.start(prefix: text) { text = $0 } }
                 } label: {
-                    Image(systemName: speech.active ? "stop.fill" : "mic").frame(width: 44, height: 44)
-                }.accessibilityLabel(speech.active ? "Stop dictation" : "Dictate message")
+                    Image(systemName: speech.active ? "stop.fill" : "mic")
+                        .frame(width: 36, height: 44)
+                }
+                .accessibilityLabel(speech.active ? "Stop dictation" : "Dictate message")
                 Button {
                     if busy { stop() } else { speech.stop(); send() }
                 } label: {
-                    Image(systemName: busy ? "stop.circle.fill" : "arrow.up.circle.fill")
-                        .font(.title)
-                        .frame(width: 44, height: 44)
+                    ZStack {
+                        Circle()
+                            .fill(Color.primary)
+                            .frame(width: 32, height: 32)
+                        Image(systemName: busy ? "stop.fill" : "arrow.up")
+                            .font(.system(size: busy ? 11 : 14, weight: .bold))
+                            .foregroundStyle(Color(uiColor: .systemBackground))
+                    }
+                    .frame(width: 44, height: 44)
                 }
                 .disabled(!busy && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityLabel(busy ? "Stop" : "Send")
             }
-        }
-        .padding(8)
-        .background {
-            ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(AppPalette.surface)
-                VoiceSpectrumView(
-                    generating: busy,
-                    typingBeat: typingBeat,
-                    voiceLevel: speech.active ? max(0.20, speech.loudness) : 0,
-                    cornerRadius: cornerRadius
-                )
+            .padding(.leading, 4)
+            .padding(.trailing, 2)
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(AppPalette.surface)
+                    VoiceSpectrumView(
+                        generating: busy,
+                        typingBeat: typingBeat,
+                        voiceLevel: speech.active ? max(0.20, speech.loudness) : 0,
+                        cornerRadius: cornerRadius
+                    )
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                }
             }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.06), radius: 10, y: 2)
         }
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-        .shadow(color: .black.opacity(0.07), radius: 7, y: 2)
         .onDisappear { speech.stop() }
     }
 }

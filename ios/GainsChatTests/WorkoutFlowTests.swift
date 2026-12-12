@@ -66,6 +66,23 @@ final class WorkoutFlowTests: XCTestCase {
         XCTAssertEqual(Array(pixels.suffix(4)), [255, 255, 255, 255])
     }
 
+    func testRepeatLastSetAddsARecordAndLeavesTheEarlierOne() throws {
+        let training = library()
+        let chat = ChatStore(training: training)
+        chat.send("bp 155 5")
+        let original = try XCTUnwrap(training.lifts.first)
+        chat.logRepeatedSet(from: original, weight: 160, reps: 3, unit: .lb)
+        XCTAssertEqual(training.lifts.count, 2)
+        XCTAssertEqual(training.lifts.first { $0.id == original.id }?.weight, 155)
+        XCTAssertEqual(training.lifts.first { $0.id == original.id }?.reps, 5)
+        let added = try XCTUnwrap(training.lifts.first { $0.id != original.id })
+        XCTAssertEqual(added.exerciseID, original.exerciseID)
+        XCTAssertEqual(added.weight, 160)
+        XCTAssertEqual(added.reps, 3)
+        XCTAssertEqual(added.unit, .lb)
+        XCTAssertNotEqual(added.id, original.id)
+    }
+
     func testOfflineCardPersistsAndResolvesTheSameRecordAfterReload() throws {
         let training = library()
         let chat = ChatStore(training: training)

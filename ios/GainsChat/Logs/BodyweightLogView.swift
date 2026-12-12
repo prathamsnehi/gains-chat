@@ -17,20 +17,27 @@ struct BodyweightLogView: View {
                 if let latest = training.bodyweightSamples.last ?? syntheticCurrent {
                     let summary = SeriesSummary.make(values: points.map {
                         SeriesValue(date: $0.performedAt, value: $0.estimatedOneRepMax)
-                    })
+                    }) ?? SeriesSummary(
+                        count: 1,
+                        latest: latest.value(in: training.unit),
+                        average: latest.value(in: training.unit),
+                        difference: 0,
+                        earliest: latest.recordedAt,
+                        latestDate: latest.recordedAt
+                    )
+                    let focused = points.first { $0.id == selection }
                     SeriesReadout(
                         label: "Bodyweight",
-                        valueText: formatted(summary?.latest ?? latest.value(in: training.unit), unit: training.unit.label),
-                        sentence: sentence(for: summary),
-                        summary: summary ?? SeriesSummary(
-                            count: 1,
-                            latest: latest.value(in: training.unit),
-                            average: latest.value(in: training.unit),
-                            difference: 0,
-                            earliest: latest.recordedAt,
-                            latestDate: latest.recordedAt
+                        value: focused?.estimatedOneRepMax ?? summary.latest,
+                        unitLabel: training.unit.label,
+                        dateText: ChartDateLine.text(
+                            earliest: summary.earliest,
+                            latest: summary.latestDate,
+                            selected: focused?.performedAt
                         ),
-                        unitLabel: training.unit.label
+                        sentence: focused == nil ? sentence(for: summary) : nil,
+                        summary: summary,
+                        showsComparison: focused == nil
                     )
                     .overlay {
                         if savePulse > 0, !reduceMotion {
@@ -40,15 +47,8 @@ struct BodyweightLogView: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                    if points.count > 1 {
+                    if !points.isEmpty {
                         ProgressChart(points: points, selection: $selection)
-                        if let point = points.first(where: { $0.id == selection }) {
-                            Text(callout(point))
-                                .font(.subheadline)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(AppPalette.surface, in: Capsule())
-                        }
                     } else if training.bodyweightSamples.count < 2 {
                         Text("One reading so far. Save another to see the change.")
                             .font(.subheadline)
@@ -149,11 +149,6 @@ struct BodyweightLogView: View {
         }
         .padding(.horizontal, 12)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func callout(_ point: ChartPoint) -> String {
-        let when = point.performedAt.formatted(.dateTime.month(.abbreviated).day())
-        return "\(when) · \(formatted(point.estimatedOneRepMax, unit: point.unit.label))"
     }
 
     private func formatted(_ value: Double, unit: String) -> String {

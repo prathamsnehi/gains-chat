@@ -120,6 +120,34 @@ final class ChatStore: ObservableObject {
         } catch { self.error = "Couldn’t undo this change." }
     }
 
+    /// Logs a new set from the prefilled next-set row. The source record is not updated.
+    func logRepeatedSet(from source: LiftRecord, weight: Double, reps: Double, unit: WeightUnit) {
+        guard activity == nil else { return }
+        guard weight.isFinite, weight > 0, reps.isFinite, reps > 0, reps <= 100 else {
+            error = "Enter a weight and a rep count to log the next set."
+            return
+        }
+        let known = training.exercises.contains { $0.id == source.exerciseID }
+        let command = LogCommand(
+            exerciseID: known ? source.exerciseID : nil,
+            name: source.exerciseName,
+            aliases: [source.exerciseName.lowercased()],
+            weight: weight,
+            reps: reps,
+            unit: unit
+        )
+        let amount = weight.formatted(.number.precision(.fractionLength(0...1)))
+        let count = reps.formatted(.number.precision(.fractionLength(0...1)))
+        let turn = append(.user, "\(amount) \(unit.label) × \(count) \(source.exerciseName)")
+        do {
+            let set = try training.apply(command, operationID: turn)
+            mark("committed")
+            append(.assistant, "", .record(set.id, before: nil), operation: turn, pulse: true)
+        } catch {
+            append(.assistant, "Couldn’t save that set.")
+        }
+    }
+
     func send(_ raw: String) {
         guard activity == nil, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         started = .now

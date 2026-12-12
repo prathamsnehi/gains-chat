@@ -14,10 +14,12 @@ struct RootNavigationView: View {
     @State private var sidebarOpen = false
     @State private var sidebarProgress: CGFloat = 0
     @State private var sidebarDragPhase = SidebarDragPhase.idle
+    @State private var containerWidth: CGFloat = 393
     @GestureState private var sidebarDragActive = false
     @AccessibilityFocusState private var sidebarHeadingFocused: Bool
 
     private var sidebarDirection: CGFloat { layoutDirection == .leftToRight ? 1 : -1 }
+    private var sidebarWidth: CGFloat { min(containerWidth * 0.86, 340) }
 
     init(training: TrainingStore = TrainingStore(), chat: ChatStore? = nil) {
         _training = StateObject(wrappedValue: training)
@@ -25,28 +27,39 @@ struct RootNavigationView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let width = min(geometry.size.width * 0.86, 340)
-            ZStack(alignment: .leading) {
-                sidebar
-                    .frame(width: width)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .background(AppPalette.surface.ignoresSafeArea(edges: .vertical))
-                    .offset(x: -sidebarDirection * width * 0.15 * (1 - sidebarProgress))
-                    .allowsHitTesting(sidebarOpen)
-                    .accessibilityHidden(!sidebarOpen)
+        ZStack(alignment: .leading) {
+            sidebar
+                .frame(width: sidebarWidth)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .background(AppPalette.surface.ignoresSafeArea(edges: .vertical))
+                .offset(x: -sidebarDirection * sidebarWidth * 0.15 * (1 - sidebarProgress))
+                .allowsHitTesting(sidebarOpen)
+                .accessibilityHidden(!sidebarOpen)
 
-                foreground
-                    .offset(x: sidebarDirection * width * sidebarProgress)
-            }
-            .background(AppPalette.surface.ignoresSafeArea())
-            // Native back gestures retain the leading edge in Logs and Settings.
-            .simultaneousGesture(
-                sidebarDrag(containerWidth: geometry.size.width, sidebarWidth: width),
-                including: !reduceMotion && (sidebarOpen || section == .chat) ? .all : .subviews
-            )
+            foreground
+                .offset(x: sidebarDirection * sidebarWidth * sidebarProgress)
         }
+        .background {
+            GeometryReader { geometry in
+                Color.clear.preference(key: ContainerWidthKey.self, value: geometry.size.width)
+            }
+        }
+        .onPreferenceChange(ContainerWidthKey.self) { width in
+            if width > 0 { containerWidth = width }
+        }
+        .background(AppPalette.surface.ignoresSafeArea())
+        // Native back gestures retain the leading edge in Logs and Settings.
+        // The stack itself keeps the keyboard safe area, so the composer sits on the keyboard and the transcript stays above it.
+        .simultaneousGesture(
+            sidebarDrag(containerWidth: containerWidth, sidebarWidth: sidebarWidth),
+            including: !reduceMotion && (sidebarOpen || section == .chat) ? .all : .subviews
+        )
         .tint(AppPalette.accent)
+        .onAppear {
+            if !ProcessInfo.processInfo.arguments.contains("--workout-ui-test") {
+                training.showCalmSampleIfEmpty()
+            }
+        }
         .onChange(of: sidebarOpen) { sidebarHeadingFocused = $0 }
         .onChange(of: sidebarDragActive) { active in
             guard !active, sidebarDragPhase != .idle else { return }
@@ -182,6 +195,13 @@ struct RootNavigationView: View {
         withAnimation(reduceMotion ? nil : .interactiveSpring(response: 0.30, dampingFraction: 0.94, blendDuration: 0)) {
             sidebarProgress = open ? 1 : 0
         }
+    }
+}
+
+private struct ContainerWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat { 0 }
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
 
