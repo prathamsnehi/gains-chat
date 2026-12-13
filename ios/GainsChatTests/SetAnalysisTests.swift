@@ -37,7 +37,7 @@ final class SetAnalysisTests: XCTestCase {
         )
     }
 
-    func testHeavierSetSitsAboveUsualAndSaysToRaise() {
+    func testCurrentMaxComesFromTheNewSet() {
         let history = (1...6).map { week in
             lift(id: "w\(week)", weight: 140 + Double(6 - week) * 5, weeksAgo: week)
         }
@@ -50,11 +50,10 @@ final class SetAnalysisTests: XCTestCase {
         )
         XCTAssertEqual(analysis.previousLoad, "165 lb × 5")
         XCTAssertEqual(analysis.sessions.map(\.id), ["w4", "w3", "w2", "w1", "now"])
-        XCTAssertTrue(analysis.trend.contains("climbing"))
-        XCTAssertEqual(analysis.recommendation, "Raise the weight by 5 lb next session.")
+        XCTAssertEqual(analysis.currentMax, current.estimate(unit: .lb, formula: .epley))
     }
 
-    func testMatchingSetStaysInRangeAndKeepsTheWeight() {
+    func testMatchingSetShowsAFlatComparisonOffline() {
         let history = (1...4).map { lift(id: "w\($0)", weight: 170, weeksAgo: $0) }
         let current = lift(id: "now", weight: 170, weeksAgo: 0)
         let analysis = SetAnalysisBuilder.make(
@@ -65,11 +64,10 @@ final class SetAnalysisTests: XCTestCase {
         )
         XCTAssertEqual(analysis.previousLoad, "170 lb × 5")
         XCTAssertEqual(analysis.sessions.count, 5)
-        XCTAssertTrue(analysis.trend.contains("holding level"))
-        XCTAssertEqual(analysis.recommendation, "Keep the same weight next session.")
+        XCTAssertEqual(analysis.comparison, "Estimated 1RM matched your last set.")
     }
 
-    func testLighterSetSitsUnderUsual() {
+    func testLighterSetShowsADecreaseOffline() {
         let history = (1...4).map { lift(id: "w\($0)", weight: 170, weeksAgo: $0) }
         let current = lift(id: "now", weight: 140, weeksAgo: 0)
         let analysis = SetAnalysisBuilder.make(
@@ -80,7 +78,7 @@ final class SetAnalysisTests: XCTestCase {
         )
         XCTAssertEqual(analysis.previousLoad, "170 lb × 5")
         XCTAssertEqual(analysis.sessions.last?.id, "now")
-        XCTAssertEqual(analysis.recommendation, "Keep the same weight next session.")
+        XCTAssertEqual(analysis.comparison, "Estimated 1RM down 35 lb since last set.")
     }
 
     func testFirstSetDoesNotInventAUsualRange() {
@@ -93,8 +91,7 @@ final class SetAnalysisTests: XCTestCase {
         )
         XCTAssertNil(analysis.previousLoad)
         XCTAssertEqual(analysis.sessions.map(\.id), ["now"])
-        XCTAssertEqual(analysis.trend, "No earlier session to compare yet.")
-        XCTAssertEqual(analysis.recommendation, "Log another session before changing the weight.")
+        XCTAssertNil(analysis.comparison)
     }
 
     func testASetLoggedEarlierTheSameDayIsTheLastSession() {
@@ -116,8 +113,7 @@ final class SetAnalysisTests: XCTestCase {
         )
         XCTAssertEqual(analysis.previousLoad, "155 lb × 5")
         XCTAssertEqual(analysis.sessions.map(\.id), ["earlier", "now"])
-        XCTAssertTrue(analysis.trend.contains("climbing"))
-        XCTAssertEqual(analysis.recommendation, "Raise the weight by 5 lb next session.")
+        XCTAssertEqual(analysis.comparison, "Estimated 1RM up 10.3 lb since last set.")
     }
 
     func testTheOutlineKeepsTheMostRecentFiveSessions() {
@@ -131,19 +127,78 @@ final class SetAnalysisTests: XCTestCase {
         )
         XCTAssertEqual(analysis.sessions.map(\.id), ["w4", "w3", "w2", "w1", "now"])
         XCTAssertEqual(analysis.previousLoad, "101 lb × 5")
-        XCTAssertTrue(analysis.trend.hasPrefix("Your last 5 sessions"))
+        XCTAssertEqual(analysis.records.map(\.id), analysis.sessions.map(\.id))
     }
 
-    func testAFreshLogHoldsTheAnalysisCardUntilTheEntrySettles() throws {
+    func testUnavailableCurrentEstimateNeverDisplaysAnOlderMax() {
+        let history = (1...3).map { lift(id: "w\($0)", weight: 150, weeksAgo: $0) }
+        let current = lift(id: "now", weight: 120, reps: 40, weeksAgo: 0)
+        let analysis = SetAnalysisBuilder.make(set: current, history: history, unit: .kg, formula: .brzycki)
+        XCTAssertNil(analysis.currentMax)
+        XCTAssertTrue(analysis.sessions.isEmpty)
+        XCTAssertNotNil(analysis.previousLoad)
+    }
+
+    func testOnePulsePerCardAndNoRequestWithoutConsent() throws {
         let training = TrainingStore(
             persistence: PersistenceController(inMemory: true),
             defaults: UserDefaults(suiteName: UUID().uuidString)!
         )
-        let chat = ChatStore(training: training)
+        let client = ChatClient(endpoint: URL(string: "https://simulator.invalid/chat")!, token: {
+            XCTFail("Logging without consent must stay offline")
+            return ""
+        })
+        let chat = ChatStore(training: training, client: client)
         chat.send("bp 155 5")
+        chat.send("bp 165 5")
         let id = try XCTUnwrap(chat.messages.last?.id)
-        XCTAssertTrue(chat.analysisIsPending(id))
-        chat.settleAnalysis(id)
-        XCTAssertFalse(chat.analysisIsPending(id))
+        XCTAssertTrue(chat.consumeReveal(id))
+        XCTAssertFalse(chat.consumeReveal(id))
+        XCTAssertFalse(chat.requestingConsent)
+        XCTAssertNil(chat.messages.last?.insight)
+    }
+
+    func testSummaryPersistsWithCardAndIsInvalidatedByHistoryEdits() async throws {
+        let training = TrainingStore(
+            persistence: PersistenceController(inMemory: true),
+            defaults: UserDefaults(suiteName: UUID().uuidString)!
+        )
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SummaryResponse.self]
+        let client = ChatClient(endpoint: URL(string: "https://simulator.invalid/chat")!,
+                                token: { "token" }, session: URLSession(configuration: config))
+        let chat = ChatStore(training: training, client: client)
+        chat.consent = true
+        chat.send("bp 155 5")
+        chat.send("bp 155 7")
+        XCTAssertEqual(training.lifts.count, 2)
+        XCTAssertNil(chat.activity)
+        for _ in 0..<100 where chat.messages.last?.insight == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let restored = ChatStore(training: training, client: client)
+        XCTAssertEqual(restored.messages.count, 4)
+        XCTAssertNil(restored.messages[1].insight)
+        let insight = try XCTUnwrap(restored.messages.last?.insight)
+        let current = try XCTUnwrap(training.lifts.last)
+        XCTAssertEqual(training.analysis(for: current).summary(insight), "Two more reps at the same weight.")
+        var previous = try XCTUnwrap(training.lifts.first)
+        previous.reps = 7
+        try training.update(previous)
+        XCTAssertEqual(training.analysis(for: current).summary(insight), "Estimated 1RM matched your last set.")
+    }
+}
+
+private final class SummaryResponse: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        XCTAssertEqual(request.value(forHTTPHeaderField: "X-Firebase-AppCheck"), "token")
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(#"{"message":"Two more reps at the same weight."}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
     }
 }

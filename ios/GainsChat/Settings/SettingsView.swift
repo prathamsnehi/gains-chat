@@ -39,7 +39,7 @@ struct SettingsView: View {
                 Section {
                     Toggle("Allow online assistant", isOn: $chat.consent)
                 } footer: {
-                    Text("The online assistant sends recent conversation and relevant workout records through Firebase to TokenRouter and its model provider. Sets stay on this phone.")
+                    Text("The assistant sends recent chat and relevant workout records through Firebase to TokenRouter and its model provider. Set summaries use up to five sets of the same exercise.")
                 }
                 Section {
                     NavigationLink {

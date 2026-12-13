@@ -7,31 +7,30 @@ struct SessionOutlineChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Estimated max")
+            Text("1RM · \(sessions.count) sessions")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Chart(sessions) { session in
+            Chart(Array(sessions.enumerated()), id: \.element.id) { index, session in
                 LineMark(
-                    x: .value("Session", session.date),
+                    x: .value("Session", index),
                     y: .value("Estimated max", session.estimatedMax)
                 )
                 .foregroundStyle(AppPalette.accent)
                 .interpolationMethod(.linear)
                 .lineStyle(StrokeStyle(lineWidth: 2))
-                if session.id == sessions.last?.id {
-                    PointMark(
-                        x: .value("Session", session.date),
-                        y: .value("Estimated max", session.estimatedMax)
-                    )
-                    .foregroundStyle(AppPalette.accent)
-                    .symbolSize(48)
-                }
+                PointMark(
+                    x: .value("Session", index),
+                    y: .value("Estimated max", session.estimatedMax)
+                )
+                .foregroundStyle(AppPalette.accent)
+                .symbolSize(index == sessions.count - 1 ? 44 : 14)
             }
+            .chartXScale(range: .plotDimension(padding: 5))
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
             .chartLegend(.hidden)
             .chartYScale(domain: domain)
-            .frame(height: 72)
+            .frame(height: 48)
         }
         .frame(minWidth: 108, maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)

@@ -32,7 +32,7 @@ struct ChatView: View {
     private var consentNotice: some View {
         if chat.requestingConsent {
             VStack(alignment: .leading, spacing: 8) {
-                Text("The online assistant sends recent conversation and relevant workout records through Firebase to TokenRouter and its model provider. Sets stay on this phone.")
+                Text("The assistant sends recent chat and relevant workout records through Firebase to TokenRouter and its model provider. Set summaries use up to five sets of the same exercise.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -50,7 +50,7 @@ struct ChatView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 16))
         } else if !chat.consent {
-            Text("Questions leave this phone. Sets stay here.")
+            Text("Online assistant is off. Sets are saved locally.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)

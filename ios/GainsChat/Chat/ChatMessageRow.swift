@@ -14,6 +14,13 @@ struct ChatMessageRow: View {
                 Text(message.text).padding(.horizontal, 14).padding(.vertical, 9)
                     .foregroundStyle(.primary)
                     .background(AppPalette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 19))
+                    .contextMenu {
+                        Button {
+                            UIPasteboard.general.string = message.text
+                        } label: {
+                            Label("Copy", systemImage: "doc.on.doc")
+                        }
+                    }
             }
         } else {
             VStack(alignment: .leading, spacing: 10) {
@@ -21,13 +28,13 @@ struct ChatMessageRow: View {
                 switch message.attachment {
                 case .record(let id, _):
                     if let set = training.lifts.first(where: { $0.id == id }) {
-                        LoggedSetBlock(
+                        LoggedSetCard(
                             messageID: message.id,
                             set: set,
-                            training: training,
+                            analysis: training.analysis(for: set),
+                            insight: message.insight,
                             chat: chat,
                             busy: chat.activity != nil,
-                            startsHidden: chat.analysisIsPending(message.id),
                             edit: { editing = set },
                             undo: { chat.undo(message) }
                         )
@@ -73,7 +80,9 @@ struct ChatMessageRow: View {
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
                 .sheet(item: $editing) { set in
-                    LiftEditorSheet(lift: set, factorsBodyweight: set.bodyweightSnapshot != nil, displayUnit: training.unit, formula: training.formula, onSave: training.update)
+                    LiftEditorSheet(lift: set, factorsBodyweight: set.bodyweightSnapshot != nil, displayUnit: training.unit, formula: training.formula) {
+                        try chat.edit($0, messageID: message.id)
+                    }
                 }
         }
     }

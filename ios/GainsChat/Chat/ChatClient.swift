@@ -1,4 +1,5 @@
 import Foundation
+import GainsCore
 
 @MainActor
 struct ChatClient {
@@ -13,7 +14,7 @@ struct ChatClient {
                     token: { try await AppCheckController.shared.token() })
     }
 
-    func stream(input: [Item], unit: String, event: (String, Item) throws -> Void) async throws -> [Item] {
+    private func request(body: Item) async throws -> URLRequest {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = 65
@@ -22,7 +23,40 @@ struct ChatClient {
         if !appCheckToken.isEmpty {
             request.setValue(appCheckToken, forHTTPHeaderField: "X-Firebase-AppCheck")
         }
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["input": input, "displayUnit": unit])
+        try Task.checkCancellation()
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        return request
+    }
+
+    // Use the read-only question endpoint. Only ordered measurements leave the device.
+    func summarize(_ analysis: SetAnalysis) async throws -> String? {
+        let lifts: [Item] = analysis.records.enumerated().map { index, record in
+            let lift = record.converted(to: analysis.unit)
+            var item: Item = ["exerciseName": "Top set", "performedAt": "Session \(index + 1)",
+                              "weight": lift.weight, "reps": lift.reps, "unit": lift.unit.rawValue]
+            item["bodyweightSnapshot"] = lift.bodyweightSnapshot
+            return item
+        }
+        let estimates = analysis.records.map { record in
+            guard let value = record.estimate(unit: analysis.unit, formula: analysis.formula) else { return "N/A" }
+            return String((value * 10).rounded() / 10)
+        }
+        let prompt = """
+        These are consecutive top sets of one exercise, oldest to newest. Estimated 1RMs in \(analysis.unit.label) in order: \(estimates.joined(separator: ", ")).
+        Compare the newest set with the recent trend in reps, load or estimated 1RM. Write one plain 6–7 word observation directly to the lifter. No advice, weight recommendations, headings, or Markdown.
+        """
+        let request = try await request(body: ["text": prompt, "lifts": lifts])
+        let (data, response) = try await session.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let json = try JSONSerialization.jsonObject(with: data) as? Item,
+              let message = json["message"] as? String else { return nil }
+        let words = message.split(whereSeparator: \.isWhitespace)
+        guard (2...10).contains(words.count), message.count <= 72 else { return nil }
+        return words.joined(separator: " ")
+    }
+
+    func stream(input: [Item], unit: String, event: (String, Item) throws -> Void) async throws -> [Item] {
+        let request = try await request(body: ["input": input, "displayUnit": unit])
         let (bytes, response) = try await session.bytes(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         for try await line in bytes.lines where line.hasPrefix("data:") {

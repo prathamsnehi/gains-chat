@@ -65,8 +65,8 @@ final class TrainingStore: ObservableObject {
         bodyweightSamples = persistence.loadBodyweightSamples()
     }
 
-    func previousLift(before set: LiftRecord) -> LiftRecord? {
-        history(set.exerciseID).first { $0.id != set.id && $0.performedAt <= set.performedAt }
+    func analysis(for set: LiftRecord) -> SetAnalysis {
+        SetAnalysisBuilder.make(set: set, history: lifts, unit: unit, formula: formula)
     }
 
     /// Latest estimate minus the one before it, in the display unit.

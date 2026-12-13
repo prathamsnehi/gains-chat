@@ -61,6 +61,39 @@ final class WorkoutNavigationTests: XCTestCase {
     }
 
     @MainActor
+    func testCombinedCardAndSentMessageCopyMenu() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--workout-ui-test"]
+        app.launch()
+        let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10))
+        let exercise = "row " + String((0..<6).map { _ in "abcdefghijk".randomElement()! })
+        let first = exercise + " 100 6"
+        draft.tap()
+        draft.typeText(first)
+        app.buttons["Send"].tap()
+        let baseline = app.descendants(matching: .any)["firstSetBaseline"].firstMatch
+        XCTAssertTrue(baseline.waitForExistence(timeout: 5))
+        app.staticTexts[first].firstMatch.press(forDuration: 1)
+        let copy = app.buttons["Copy"].firstMatch
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+        copy.tap()
+
+        draft.tap()
+        draft.typeText(exercise + " 120 5")
+        app.buttons["Send"].tap()
+        let chart = app.descendants(matching: .any)["sessionOutline"].firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        let cards = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "loggedSetCard."))
+        let card = try XCTUnwrap(cards.allElementsBoundByIndex.last)
+        XCTAssertTrue(card.staticTexts["currentMax"].label.contains("140 lb"))
+        XCTAssertTrue(card.staticTexts["lastSetLine"].label.contains("100 lb"))
+        XCTAssertTrue(card.descendants(matching: .any)["sessionOutline"].exists)
+        XCTAssertTrue(card.buttons["Edit"].exists)
+        XCTAssertTrue(card.buttons["Undo"].exists)
+    }
+
+    @MainActor
     func testLoggedSetIsReachableFromLog() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]

@@ -5,11 +5,13 @@ import GainsCore
 final class ChatStore: ObservableObject {
     @Published private(set) var messages: [ChatMessage]
     @Published private(set) var activity: String?
-    @Published private(set) var analysisScrollToken = 0
     private var freshRecordIDs: Set<String> = []
-    private var pendingAnalysisIDs: Set<String> = []
+    private var summaryTasks: [String: Task<Void, Never>] = [:]
     @Published var consent: Bool {
-        didSet { training.defaults.set(consent, forKey: "onlineAssistant") }
+        didSet {
+            training.defaults.set(consent, forKey: "onlineAssistant")
+            if !consent { cancelSummaries() }
+        }
     }
     @Published var requestingConsent = false
     @Published var error: String?
@@ -47,6 +49,7 @@ final class ChatStore: ObservableObject {
 
     func erase() async throws {
         task?.cancel()
+        cancelSummaries()
         finishForm("Cancelled")
         try training.deleteAll()
         messages = []
@@ -55,12 +58,8 @@ final class ChatStore: ObservableObject {
     }
 
     @discardableResult
-    private func append(_ role: ChatMessage.Role, _ text: String, _ attachment: ChatMessage.Attachment? = nil, operation: String? = nil, pulse: Bool = false) -> String {
+    private func append(_ role: ChatMessage.Role, _ text: String, _ attachment: ChatMessage.Attachment? = nil, operation: String? = nil) -> String {
         let message = ChatMessage(id: UUID().uuidString, role: role, text: text, createdAt: .now, attachment: attachment, operationTurn: operation)
-        if pulse {
-            freshRecordIDs.insert(message.id)
-            pendingAnalysisIDs.insert(message.id)
-        }
         messages.append(message)
         persist(message)
         return message.id
@@ -70,16 +69,36 @@ final class ChatStore: ObservableObject {
         freshRecordIDs.remove(id) != nil
     }
 
-    func analysisIsPending(_ id: String) -> Bool {
-        pendingAnalysisIDs.contains(id)
+    private func appendRecord(_ set: LiftRecord, before: LiftRecord? = nil, turn: String) {
+        let id = append(.assistant, "", .record(set.id, before: before), operation: turn)
+        freshRecordIDs.insert(id)
+        summarize(set, messageID: id)
     }
 
-    func settleAnalysis(_ id: String) {
-        pendingAnalysisIDs.remove(id)
+    func edit(_ set: LiftRecord, messageID: String) throws {
+        try training.update(set)
+        summarize(set, messageID: messageID)
     }
 
-    func noteAnalysisVisible() {
-        analysisScrollToken += 1
+    private func cancelSummaries() {
+        for task in summaryTasks.values { task.cancel() }
+        summaryTasks.removeAll()
+    }
+
+    private func summarize(_ set: LiftRecord, messageID: String) {
+        summaryTasks.removeValue(forKey: messageID)?.cancel()
+        guard consent else { return }
+        let analysis = training.analysis(for: set)
+        guard analysis.records.count > 1, appCheck.prepare() else { return }
+        summaryTasks[messageID] = Task {
+            defer {
+                if !Task.isCancelled { summaryTasks[messageID] = nil }
+            }
+            guard let text = try? await client.summarize(analysis), !Task.isCancelled, consent,
+                  let current = training.lifts.first(where: { $0.id == set.id }),
+                  training.analysis(for: current) == analysis else { return }
+            change(messageID) { $0.insight = .init(text: text, inputDigest: analysis.inputDigest) }
+        }
     }
 
     private func persist(_ message: ChatMessage) {
@@ -133,7 +152,12 @@ final class ChatStore: ObservableObject {
                 if let before { try training.update(before) } else { try training.delete(set) }
             default: return
             }
-            change(message.id) { $0.text = "Change undone."; $0.attachment = nil }
+            summaryTasks.removeValue(forKey: message.id)?.cancel()
+            change(message.id) {
+                $0.text = "Change undone."
+                $0.attachment = nil
+                $0.insight = nil
+            }
         } catch { self.error = "Couldn’t undo this change." }
     }
 
@@ -157,7 +181,7 @@ final class ChatStore: ObservableObject {
                     do {
                         let set = try training.apply(command, operationID: turn)
                         mark("committed")
-                        append(.assistant, "", .record(set.id, before: nil), operation: turn, pulse: true)
+                        appendRecord(set, turn: turn)
                     } catch { append(.assistant, "Couldn’t save that top set.") }
                     return
                 case .clarify(let question):
@@ -395,7 +419,7 @@ final class ChatStore: ObservableObject {
             if exercise.factorsBodyweight && snapshot == nil { return "Bodyweight is required. Ask the user for it first." }
             let command = LogCommand(exerciseID: exercise.id, name: exercise.name, aliases: exercise.aliases, weight: weight, reps: reps, unit: unit, bodyweightSnapshot: snapshot)
             let saved = try training.apply(command, operationID: turn, date: date ?? .now)
-            append(.assistant, "", .record(saved.id, before: nil), operation: turn, pulse: true)
+            appendRecord(saved, turn: turn)
             return "Saved set \(saved.id)"
         case "update_set":
             activity = "Updating the weight or reps…"
@@ -405,7 +429,7 @@ final class ChatStore: ObservableObject {
             if let reps = a["reps"] as? Double { updated.reps = reps }
             if let date { updated.performedAt = date }
             try training.update(updated)
-            append(.assistant, "", .record(set.id, before: set), operation: turn, pulse: true)
+            appendRecord(updated, before: set, turn: turn)
             return "Updated \(updated.id): \(updated.weightText(in: training.unit)) × \(updated.reps)"
         case "delete_set":
             activity = "Removing the top set…"
