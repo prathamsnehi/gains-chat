@@ -21,6 +21,7 @@ struct LogsView: View {
     @ObservedObject var training: TrainingStore
     var openChat: () -> Void
     var ask: (String) -> Bool
+    var openProgress: (ExerciseRoute) -> Void
     var openSidebar: () -> Void
     @State private var query = ""
     @State private var order = ExerciseOrder.recent
@@ -71,7 +72,7 @@ struct LogsView: View {
                 }
             }
             .navigationDestination(for: ExerciseRoute.self) { route in
-                ExerciseLogView(exerciseID: route.id, training: training, ask: ask)
+                ExerciseLogView(exerciseID: route.id, training: training, ask: ask, openProgress: { openProgress(route) })
                     .toolbar { SidebarButton(action: openSidebar) }
             }
         }

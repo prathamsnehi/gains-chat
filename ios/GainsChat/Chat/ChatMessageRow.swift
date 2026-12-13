@@ -9,22 +9,14 @@ struct ChatMessageRow: View {
 
     var body: some View {
         if message.role == .user {
-            HStack {
-                Spacer(minLength: 40)
-                Text(message.text).padding(.horizontal, 14).padding(.vertical, 9)
-                    .foregroundStyle(.primary)
-                    .background(AppPalette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 19))
-                    .contextMenu {
-                        Button {
-                            UIPasteboard.general.string = message.text
-                        } label: {
-                            Label("Copy", systemImage: "doc.on.doc")
-                        }
-                    }
-            }
+            SentMessageBubble(text: message.text)
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                if !message.text.isEmpty { Text(message.text).textSelection(.enabled) }
+                if !message.text.isEmpty {
+                    Text(message.text)
+                        .lineSpacing(3)
+                        .textSelection(.enabled)
+                }
                 switch message.attachment {
                 case .record(let id, _):
                     if let set = training.lifts.first(where: { $0.id == id }) {

@@ -3,7 +3,7 @@ import GainsCore
 
 struct SettingsView: View {
     @ObservedObject private var training: TrainingStore
-    @ObservedObject private var chat: ChatStore
+    private let chat: ChatStore
     var openSidebar: () -> Void
     @State private var confirmingDelete = false
     @State private var isDeleting = false
@@ -12,7 +12,7 @@ struct SettingsView: View {
     init(training: TrainingStore, chat: ChatStore, openSidebar: @escaping () -> Void) {
         self.openSidebar = openSidebar
         _training = ObservedObject(wrappedValue: training)
-        _chat = ObservedObject(wrappedValue: chat)
+        self.chat = chat
     }
 
     var body: some View {
@@ -37,35 +37,18 @@ struct SettingsView: View {
                     SyncStatusButton(training: training)
                 }
                 Section {
-                    Toggle("Allow online assistant", isOn: $chat.consent)
-                } footer: {
-                    Text("The assistant sends recent chat and relevant workout records through Firebase to TokenRouter and its model provider. Set summaries use up to five sets of the same exercise.")
-                }
-                Section {
                     NavigationLink {
                         BodyweightLogView(training: training)
                     } label: {
                         LabeledContent("Bodyweight", value: bodyweightText)
                     }
+                    NavigationLink {
+                        ExerciseSettingsView(training: training)
+                    } label: {
+                        LabeledContent("Exercises", value: training.exercises.count.formatted())
+                    }
                 } footer: {
                     Text("Factored lifts use the latest reading.")
-                }
-                Section {
-                    if training.exercises.isEmpty {
-                        Text("Exercises appear when you log a set, or when you add one from Chat.")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(training.exercises) { exercise in
-                        SettingsExerciseRow(
-                            exercise: exercise,
-                            factorsBodyweight: factorsBinding(exercise)
-                        )
-                    }
-                    .onDelete(perform: deleteExercises)
-                } header: {
-                    Text("Exercises")
-                } footer: {
-                    Text("Add an exercise from the chat composer. Edit this list to remove one.")
                 }
                 Section("Data") {
                     Button("Delete All Data", role: .destructive, action: { confirmingDelete = true })
@@ -92,7 +75,6 @@ struct SettingsView: View {
             .background(AppPalette.canvas)
             .navigationTitle("Settings")
             .toolbar { SidebarButton(action: openSidebar) }
-            .toolbar { EditButton() }
         }
     }
 
@@ -100,34 +82,6 @@ struct SettingsView: View {
         guard let reading = training.bodyweight else { return "Not set" }
         let value = OneRepMax.convert(reading.weight, from: reading.unit, to: training.unit)
         return value.formatted(.number.precision(.fractionLength(0...1))) + " " + training.unit.label
-    }
-
-    private func factorsBinding(_ exercise: KnownExercise) -> Binding<Bool> {
-        Binding(
-            get: { exercise.factorsBodyweight },
-            set: { updateFactors($0, exerciseID: exercise.id) }
-        )
-    }
-
-    private func updateFactors(_ factors: Bool, exerciseID: String) {
-        do {
-            try training.setFactorsBodyweight(factors, exerciseID: exerciseID)
-            statusMessage = nil
-        } catch {
-            statusMessage = "That exercise could not be updated."
-        }
-    }
-
-    private func deleteExercises(at offsets: IndexSet) {
-        for index in offsets.sorted(by: >) {
-            let exercise = training.exercises[index]
-            do {
-                try training.deleteExercise(id: exercise.id)
-                statusMessage = nil
-            } catch {
-                statusMessage = "That exercise could not be removed."
-            }
-        }
     }
 
     private func deleteEverything() {

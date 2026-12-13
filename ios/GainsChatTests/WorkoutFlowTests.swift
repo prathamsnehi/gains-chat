@@ -68,11 +68,11 @@ final class WorkoutFlowTests: XCTestCase {
 
     func testOfflineCardPersistsAndResolvesTheSameRecordAfterReload() throws {
         let training = library()
-        let chat = ChatStore(training: training)
+        let chat = ChatStore(training: training, client: .offline())
         chat.send("bp 155 5")
         let set = try XCTUnwrap(training.lifts.first)
         XCTAssertEqual(training.history(set.exerciseID).count, 1)
-        let restored = ChatStore(training: training)
+        let restored = ChatStore(training: training, client: .offline())
         guard case .record(let id, _) = restored.messages.last?.attachment else { return XCTFail("Card missing") }
         XCTAssertEqual(id, set.id)
         training.unit = .kg
@@ -86,7 +86,7 @@ final class WorkoutFlowTests: XCTestCase {
 
     func testMultipleCandidatesAndInlineBodyweightExercise() throws {
         let training = library()
-        let chat = ChatStore(training: training)
+        let chat = ChatStore(training: training, client: .offline())
         chat.send("Benched 185 for 8, 7, then 6.")
         guard case .choices(let choices) = chat.messages.last?.attachment else { return XCTFail("Expected choices") }
         XCTAssertEqual(choices.count, 3)
@@ -100,7 +100,7 @@ final class WorkoutFlowTests: XCTestCase {
 
     func testRangeEditsAndBodyweightSnapshots() throws {
         let training = library()
-        let chat = ChatStore(training: training)
+        let chat = ChatStore(training: training, client: .offline())
         try training.addExercise(name: "Pull Up", factorsBodyweight: true)
         try training.save(bodyweight: BodyweightReading(weight: 80, unit: .kg))
         let id = try XCTUnwrap(training.exercises.first?.id)
@@ -123,6 +123,57 @@ final class WorkoutFlowTests: XCTestCase {
         XCTAssertEqual(training.history(id).last?.bodyweightSnapshot, 80)
     }
 
+    func testProgressUsesRecordedLiftsAndMatchesTheDetailChart() throws {
+        let training = library()
+        let now = Date.now
+        try training.addExercise(name: "Unused", factorsBodyweight: false)
+        XCTAssertTrue(training.trends(matching: "").isEmpty)
+
+        var bench = LogCommand(exerciseID: "bench", name: "Bench Press", aliases: ["bp"],
+                               weight: 150, reps: 5, unit: .lb)
+        var first = try training.apply(bench, date: now.addingTimeInterval(-86400))
+        bench.weight = 160
+        let latest = try training.apply(bench, date: now)
+        let squat = LogCommand(exerciseID: "squat", name: "Squat", aliases: ["sq"],
+                               weight: 200, reps: 5, unit: .lb)
+        let oldDate = try XCTUnwrap(Calendar.current.date(byAdding: .month, value: -4, to: now))
+        _ = try training.apply(squat, date: oldDate)
+
+        let trends = training.trends(matching: "")
+        XCTAssertEqual(trends.map(\.id), ["bench", "squat"])
+        XCTAssertEqual(trends.first?.points, training.points("bench", range: .threeMonths))
+        XCTAssertGreaterThan(try XCTUnwrap(trends.first?.difference), 0)
+        XCTAssertEqual(trends.last?.points.count, 1)
+        XCTAssertEqual(training.trends(matching: "sQu").first?.points.count, 1)
+
+        first.weight = 170
+        try training.update(first)
+        training.unit = .kg
+        training.formula = .brzycki
+        let edited = try XCTUnwrap(training.trends(matching: "BP").first)
+        XCTAssertEqual(edited.points, training.points("bench", range: .max))
+        XCTAssertLessThan(try XCTUnwrap(edited.difference), 0)
+        try training.delete(latest)
+        XCTAssertNil(training.trends(matching: "bp").first?.difference)
+        try training.delete(first)
+        XCTAssertTrue(training.trends(matching: "bp").isEmpty)
+    }
+
+    func testProgressPreviewUsesLastFiveSessionsInPerformanceOrder() throws {
+        let training = library()
+        let now = Date.now
+        for index in [4, 0, 3, 1, 5, 2] {
+            let bench = LogCommand(exerciseID: "bench", name: "Bench Press", aliases: [],
+                                   weight: Double(100 + index), reps: 5, unit: .lb)
+            _ = try training.apply(bench, date: now.addingTimeInterval(Double(index - 5) * 86400))
+        }
+        let trend = try XCTUnwrap(training.trends(matching: "").first)
+        let all = training.points("bench", range: .max)
+        XCTAssertEqual(all.count, 6)
+        XCTAssertEqual(trend.points, Array(all.suffix(5)))
+        XCTAssertEqual(trend.difference, all[5].estimatedOneRepMax - all[1].estimatedOneRepMax)
+    }
+
     func testBodyweightReadingsAccumulateAndReload() throws {
         let training = library()
         let earlier = Date(timeIntervalSince1970: 1_700_000_000)
@@ -140,28 +191,29 @@ final class WorkoutFlowTests: XCTestCase {
 
     func testAskingAboutALiftDoesNotSaveASet() {
         let training = library()
-        let chat = ChatStore(training: training)
+        let chat = ChatStore(training: training, client: .offline())
         XCTAssertTrue(chat.ask("Barbell Bench Press: 155 5"))
         XCTAssertTrue(training.lifts.isEmpty)
-        XCTAssertTrue(chat.requestingConsent)
+        XCTAssertEqual(chat.activity, "Working…")
         XCTAssertFalse(chat.ask("another question"))
     }
 
-    func testDecliningConsentLeavesTheQuestionOnDevice() {
+    func testFirstQuestionStartsImmediatelyAndOffersRetryOffline() async throws {
         let training = library()
-        let chat = ChatStore(training: training)
-        XCTAssertFalse(chat.consent)
+        let chat = ChatStore(training: training, client: .offline())
         chat.send("what is my bench progress?")
-        XCTAssertTrue(chat.requestingConsent)
+        XCTAssertEqual(chat.activity, "Working…")
         XCTAssertTrue(training.lifts.isEmpty)
-        chat.declineConsent()
-        XCTAssertFalse(chat.requestingConsent)
-        XCTAssertTrue(chat.messages.contains { $0.text.contains("this phone") })
+        for _ in 0..<100 where chat.activity != nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        guard case .retry(let turn) = chat.messages.last?.attachment else { return XCTFail("Expected retry") }
+        XCTAssertEqual(turn, chat.messages.first?.id)
     }
 
     func testExplicitMultipleSetsAskBeforeSaving() {
         let training = library()
-        let chat = ChatStore(training: training)
+        let chat = ChatStore(training: training, client: .offline())
         chat.send("bench 185 lb, 3 sets of 8")
         XCTAssertTrue(training.lifts.isEmpty)
         XCTAssertTrue(chat.messages.last?.text.contains("Which top set") == true)
@@ -176,7 +228,6 @@ final class WorkoutFlowTests: XCTestCase {
         let client = ChatClient(endpoint: URL(string: "https://simulator.invalid/chat")!,
                                 token: { exerciseID }, session: URLSession(configuration: configuration))
         let chat = ChatStore(training: training, client: client)
-        chat.consent = true
         chat.send("Please add a bench top set of 155 lb for five reps")
         func waitForReply() async throws {
             let start = ContinuousClock.now
@@ -203,7 +254,6 @@ final class WorkoutFlowTests: XCTestCase {
         }
         let training = library()
         let chat = ChatStore(training: training)
-        chat.consent = true
         chat.send("bp 155 5")
         let set = try XCTUnwrap(training.lifts.first)
         let corrected = ChatStore(training: training)

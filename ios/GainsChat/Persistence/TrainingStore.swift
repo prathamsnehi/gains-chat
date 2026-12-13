@@ -31,16 +31,44 @@ final class TrainingStore: ObservableObject {
     }
 
     func history(_ id: String) -> [LiftRecord] {
-        lifts.filter { $0.exerciseID == id }.sorted {
+        newestFirst(lifts.filter { $0.exerciseID == id })
+    }
+
+    private func newestFirst(_ sets: [LiftRecord]) -> [LiftRecord] {
+        sets.sorted {
             $0.performedAt == $1.performedAt ? $0.id > $1.id : $0.performedAt > $1.performedAt
         }
     }
 
     func points(_ id: String, range: ChartRange) -> [ChartPoint] {
-        history(id).reversed().filter { range.contains($0.performedAt) }.compactMap {
-            guard let value = $0.estimate(unit: unit, formula: formula) else { return nil }
-            return ChartPoint(id: $0.id, performedAt: $0.performedAt, estimatedOneRepMax: value, unit: unit)
+        let now = Date.now
+        let sets = lifts.filter { $0.exerciseID == id && range.contains($0.performedAt, now: now) }
+        return newestFirst(sets).reversed().compactMap { chartPoint(for: $0) }
+    }
+
+    func trends(matching query: String) -> [ExerciseTrend] {
+        let grouped = Dictionary(grouping: lifts, by: \.exerciseID)
+        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return exercises.compactMap { exercise -> ExerciseTrend? in
+            guard let sets = grouped[exercise.id],
+                  search.isEmpty || ([exercise.name] + exercise.aliases).contains(where: {
+                      $0.localizedCaseInsensitiveContains(search)
+                  }) else { return nil }
+            let recent = newestFirst(sets).prefix(ExerciseTrend.sessionLimit)
+            guard let latest = recent.first else { return nil }
+            let points = recent.reversed().compactMap { chartPoint(for: $0) }
+            return ExerciseTrend(exercise: exercise, lastPerformed: latest.performedAt, points: points)
+        }.sorted { lhs, rhs in
+            if lhs.lastPerformed == rhs.lastPerformed {
+                return lhs.exercise.name.localizedCaseInsensitiveCompare(rhs.exercise.name) == .orderedAscending
+            }
+            return lhs.lastPerformed > rhs.lastPerformed
         }
+    }
+
+    private func chartPoint(for set: LiftRecord) -> ChartPoint? {
+        guard let value = set.estimate(unit: unit, formula: formula) else { return nil }
+        return ChartPoint(id: set.id, performedAt: set.performedAt, estimatedOneRepMax: value, unit: unit)
     }
 
     let persistence: PersistenceController

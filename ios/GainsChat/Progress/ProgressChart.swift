@@ -5,6 +5,7 @@ import GainsCore
 struct ProgressChart: View {
     var points: [ChartPoint]
     @Binding var selection: String?
+    var isExerciseDetail = false
     @State private var selectedDate: Date?
 
     var body: some View {
@@ -14,7 +15,9 @@ struct ProgressChart: View {
             .accessibilityLabel("Progress chart")
             .accessibilityValue(accessibilityValue)
             .accessibilityAdjustableAction(step)
-            .accessibilityHint("Adjust to move between points. History lists every value.")
+            .accessibilityHint(isExerciseDetail
+                ? "Adjust to move between points. Open Log for set history."
+                : "Adjust to move between points. History lists every value.")
     }
 
     private var marks: some View {
@@ -54,6 +57,18 @@ struct ProgressChart: View {
                 .onChange(of: selectedDate) { _, date in
                     selection = date.flatMap { nearest(to: $0)?.id }
                 }
+        } else if isExerciseDetail {
+            marks.chartOverlay { proxy in
+                GeometryReader { geometry in
+                    Rectangle().fill(.clear).contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                            let x = value.location.x - geometry[proxy.plotAreaFrame].minX
+                            if let date: Date = proxy.value(atX: x) {
+                                selection = nearest(to: date)?.id
+                            }
+                        })
+                }
+            }
         } else {
             marks
         }

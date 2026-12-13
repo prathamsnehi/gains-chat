@@ -33,7 +33,7 @@ firebase functions:secrets:set TOKENROUTER_API_KEY
 firebase deploy --only functions,hosting
 ```
 
-The server selects `openai/gpt-6-luna` and streams Responses events through the HTTPS function. The iPhone executes workout tools locally after consent.
+The server selects `openai/gpt-6-luna` and streams Responses events through the HTTPS function. The iPhone executes workout tools locally.
 
 ### Live simulator benchmark
 

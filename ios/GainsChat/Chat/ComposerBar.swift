@@ -9,6 +9,7 @@ struct ComposerBar: View {
     var add: () -> Void
     var send: () -> Void
     var stop: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var speech = DraftDictation()
     @State private var typingBeat: UInt = 0
     private let cornerRadius: CGFloat = 23
@@ -45,7 +46,10 @@ struct ComposerBar: View {
                 } label: {
                     Image(systemName: busy ? "stop.circle.fill" : "arrow.up.circle.fill")
                         .font(.title)
+                        .id(busy)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.8)))
                         .frame(width: 44, height: 44)
+                        .animation(.easeInOut(duration: 0.18), value: busy)
                 }
                 .disabled(!busy && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityLabel(busy ? "Stop" : "Send")

@@ -2,6 +2,49 @@ import XCTest
 
 final class WorkoutNavigationTests: XCTestCase {
     @MainActor
+    func testShortTurnsStackUntilTheTranscriptFills() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--workout-ui-test"]
+        app.launch()
+
+        let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10))
+        let run = String(UUID().uuidString.prefix(6))
+        var previous: XCUIElement?
+        var previousY: CGFloat = 0
+        var stacked = false
+        var lifted = false
+        for index in 1...7 {
+            // Local clarification gives a consistently short reply without network access.
+            let prompt = "Squat 2 sets \(run) \(index)"
+            draft.tap()
+            draft.typeText(prompt)
+            app.buttons["Send"].tap()
+
+            let bubble = app.staticTexts[prompt]
+            XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+            let y = bubble.frame.minY
+            let top = app.navigationBars["Chat"].frame.maxY + 16 + 11
+            XCTAssertLessThan(bubble.frame.maxY, draft.frame.minY)
+            if let previous {
+                if y > previousY {
+                    XCTAssertEqual(previous.frame.minY, previousY, accuracy: 3)
+                    XCTAssertTrue(previous.isHittable)
+                    stacked = true
+                } else {
+                    XCTAssertEqual(y, top, accuracy: 3)
+                    lifted = true
+                }
+            }
+            if stacked && lifted { break }
+            previous = bubble
+            previousY = y
+        }
+        XCTAssertTrue(stacked, "Short messages should keep the previous exchange visible.")
+        XCTAssertTrue(lifted, "A full transcript should move the new prompt to the top.")
+    }
+
+    @MainActor
     func testSidebarDragAndTapOutside() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]
@@ -116,11 +159,31 @@ final class WorkoutNavigationTests: XCTestCase {
         let bench = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Barbell Bench Press")).firstMatch
         XCTAssertTrue(bench.waitForExistence(timeout: 5))
         bench.tap()
-        XCTAssertTrue(app.staticTexts["Estimated 1RM"].waitForExistence(timeout: 5))
+        let history = app.staticTexts["History"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Estimated 1RM"].exists)
         let exerciseBar = app.navigationBars["Barbell Bench Press"]
         exerciseBar.buttons["Edit"].tap()
         XCTAssertTrue(exerciseBar.buttons["Done"].exists)
         exerciseBar.buttons["Done"].tap()
+        app.buttons["View Progress"].tap()
+        XCTAssertTrue(app.staticTexts["Estimated 1RM"].waitForExistence(timeout: 5))
+        XCTAssertTrue(exerciseBar.exists)
+        XCTAssertFalse(history.exists)
+        XCTAssertTrue(app.buttons["3M"].isSelected)
+        app.buttons["1M"].tap()
+        exerciseBar.buttons["Progress"].tap()
+        XCTAssertTrue(app.navigationBars["Progress"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Last 5 sessions"].exists)
+        XCTAssertFalse(app.buttons["1M"].exists)
+        XCTAssertTrue(bench.waitForExistence(timeout: 5))
+        bench.tap()
+        XCTAssertTrue(exerciseBar.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["1M"].isSelected)
+        menu.tap()
+        XCTAssertTrue(app.buttons["sidebar.progress"].isSelected)
+        app.buttons["sidebar.logs"].tap()
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
         menu.tap()
         XCTAssertTrue(app.buttons["sidebar.logs"].isSelected)
         app.buttons["sidebar.settings"].tap()
@@ -129,8 +192,12 @@ final class WorkoutNavigationTests: XCTestCase {
         app.buttons["sidebar.chat"].tap()
         XCTAssertEqual(draft.value as? String, "draft to keep")
         menu.tap()
+        app.buttons["sidebar.progress"].tap()
+        XCTAssertTrue(exerciseBar.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["1M"].isSelected)
+        menu.tap()
         app.buttons["sidebar.logs"].tap()
-        XCTAssertTrue(app.staticTexts["Estimated 1RM"].waitForExistence(timeout: 5))
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
         exerciseBar.buttons["Log"].tap()
         XCTAssertTrue(app.searchFields["Search exercises"].waitForExistence(timeout: 5))
         menu.tap()

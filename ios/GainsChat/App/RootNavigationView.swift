@@ -11,6 +11,7 @@ struct RootNavigationView: View {
     @StateObject private var training: TrainingStore
     @StateObject private var chat: ChatStore
     @State private var section = AppSection.chat
+    @State private var progressPath: [ExerciseRoute] = []
     @State private var sidebarOpen = false
     @State private var sidebarProgress: CGFloat = 0
     @State private var sidebarDragPhase = SidebarDragPhase.idle
@@ -40,7 +41,7 @@ struct RootNavigationView: View {
                     .offset(x: sidebarDirection * width * sidebarProgress)
             }
             .background(AppPalette.surface.ignoresSafeArea())
-            // Native back gestures retain the leading edge in Logs and Settings.
+            // Only Chat uses the leading edge to open the sidebar.
             .simultaneousGesture(
                 sidebarDrag(containerWidth: geometry.size.width, sidebarWidth: width),
                 including: !reduceMotion && (sidebarOpen || section == .chat) ? .all : .subviews
@@ -58,8 +59,11 @@ struct RootNavigationView: View {
         ZStack {
             ChatView(chat: chat, training: training, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .chat))
-            LogsView(training: training, openChat: { select(.chat) }, ask: askAboutLift, openSidebar: openSidebar)
+            LogsView(training: training, openChat: { select(.chat) }, ask: askAboutLift,
+                     openProgress: openProgress, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .logs))
+            ProgressOverview(training: training, path: $progressPath, openSidebar: openSidebar)
+                .modifier(SectionVisibility(active: section == .progress))
             SettingsView(training: training, chat: chat, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .settings))
         }
@@ -167,6 +171,11 @@ struct RootNavigationView: View {
         return true
     }
 
+    private func openProgress(_ route: ExerciseRoute) {
+        progressPath = [route]
+        select(.progress)
+    }
+
     private func select(_ destination: AppSection) {
         section = destination
         setSidebar(open: false)
@@ -203,7 +212,16 @@ struct SidebarButton: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            Button("Open navigation", systemImage: "sidebar.left", action: action)
+            Button(action: action) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Capsule().frame(width: 19, height: 2)
+                    Capsule().frame(width: 13, height: 2)
+                }
+                .foregroundStyle(.tint)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Open navigation")
         }
     }
 }

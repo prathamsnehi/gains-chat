@@ -8,6 +8,13 @@ struct ChatClient {
     var token: @MainActor () async throws -> String
     var session: URLSession = .shared
 
+    #if DEBUG
+    static func offline() -> Self {
+        Self(endpoint: URL(string: "https://simulator.invalid/chat")!,
+             token: { throw URLError(.notConnectedToInternet) })
+    }
+    #endif
+
     static func live() -> Self {
         let url = Bundle.main.object(forInfoDictionaryKey: "ChatEndpoint") as? String
         return Self(endpoint: URL(string: url ?? "https://us-central1-gains-chat.cloudfunctions.net/chat")!,

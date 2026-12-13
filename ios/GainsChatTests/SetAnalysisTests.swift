@@ -139,22 +139,17 @@ final class SetAnalysisTests: XCTestCase {
         XCTAssertNotNil(analysis.previousLoad)
     }
 
-    func testOnePulsePerCardAndNoRequestWithoutConsent() throws {
+    func testOnePulsePerCardWhenOffline() throws {
         let training = TrainingStore(
             persistence: PersistenceController(inMemory: true),
             defaults: UserDefaults(suiteName: UUID().uuidString)!
         )
-        let client = ChatClient(endpoint: URL(string: "https://simulator.invalid/chat")!, token: {
-            XCTFail("Logging without consent must stay offline")
-            return ""
-        })
-        let chat = ChatStore(training: training, client: client)
+        let chat = ChatStore(training: training, client: .offline())
         chat.send("bp 155 5")
         chat.send("bp 165 5")
         let id = try XCTUnwrap(chat.messages.last?.id)
         XCTAssertTrue(chat.consumeReveal(id))
         XCTAssertFalse(chat.consumeReveal(id))
-        XCTAssertFalse(chat.requestingConsent)
         XCTAssertNil(chat.messages.last?.insight)
     }
 
@@ -168,7 +163,6 @@ final class SetAnalysisTests: XCTestCase {
         let client = ChatClient(endpoint: URL(string: "https://simulator.invalid/chat")!,
                                 token: { "token" }, session: URLSession(configuration: config))
         let chat = ChatStore(training: training, client: client)
-        chat.consent = true
         chat.send("bp 155 5")
         chat.send("bp 155 7")
         XCTAssertEqual(training.lifts.count, 2)

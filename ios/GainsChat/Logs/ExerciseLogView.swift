@@ -5,7 +5,8 @@ struct ExerciseLogView: View {
     var exerciseID: String
     @ObservedObject var training: TrainingStore
     var ask: (String) -> Bool
-    @State private var range = ChartRange.oneMonth
+    var openProgress: () -> Void
+    @FocusState private var questionFocused: Bool
     @State private var editing = false
     @State private var selected: LiftRecord?
     @State private var visited = false
@@ -19,10 +20,17 @@ struct ExerciseLogView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                ExerciseChartCard(range: $range, points: training.points(exerciseID, range: range))
-                Text("History")
-                    .font(.title2)
-                    .bold()
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        historyTitle
+                        Spacer()
+                        progressButton
+                    }
+                    VStack(alignment: .leading) {
+                        historyTitle
+                        progressButton
+                    }
+                }
                 SetHistoryTable(
                     sets: training.history(exerciseID),
                     training: training,
@@ -48,9 +56,25 @@ struct ExerciseLogView: View {
         } message: { Text(failure ?? "") }
     }
 
+    private var historyTitle: some View {
+        Text("History")
+            .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var progressButton: some View {
+        Button("View Progress", systemImage: "chart.xyaxis.line") {
+            questionFocused = false
+            openProgress()
+        }
+        .font(.subheadline.weight(.semibold))
+        .frame(minHeight: AppMetrics.minimumTap)
+    }
+
     private var questionField: some View {
         HStack(spacing: 8) {
             TextField("Ask about \(name)", text: $question, axis: .vertical)
+                .focused($questionFocused)
                 .lineLimit(1...3)
                 .accessibilityIdentifier("askAboutLift")
             Button {

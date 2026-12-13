@@ -23,7 +23,7 @@ struct ExerciseChartCard: View {
                     summary: summary,
                     unitLabel: latest.unit.label
                 )
-                ProgressChart(points: points, selection: $selection)
+                ProgressChart(points: points, selection: $selection, isExerciseDetail: showsRanges)
                 if let point = points.first(where: { $0.id == selection }) {
                     Text(callout(point))
                         .font(.subheadline)
@@ -42,7 +42,7 @@ struct ExerciseChartCard: View {
                         Text("Estimated 1RM")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        Text("No top sets in this period")
+                        Text(showsRanges ? "No estimates in this period" : "No top sets in this period")
                             .foregroundStyle(.secondary)
                     }
                 }

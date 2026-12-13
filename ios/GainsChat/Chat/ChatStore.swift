@@ -7,19 +7,12 @@ final class ChatStore: ObservableObject {
     @Published private(set) var activity: String?
     private var freshRecordIDs: Set<String> = []
     private var summaryTasks: [String: Task<Void, Never>] = [:]
-    @Published var consent: Bool {
-        didSet {
-            training.defaults.set(consent, forKey: "onlineAssistant")
-            if !consent { cancelSummaries() }
-        }
-    }
-    @Published var requestingConsent = false
     @Published var error: String?
     private let training: TrainingStore
     private let scorer: CoreMLIntentScorer
     private let client: ChatClient
     private let appCheck: AppCheckController
-    private var pendingTurn: String?
+    private var localOnlyMessageIDs: Set<String> = []
     private var started = ContinuousClock.now
     private func mark(_ event: String) {
         #if DEBUG
@@ -34,12 +27,20 @@ final class ChatStore: ObservableObject {
 
     init(training: TrainingStore, scorer: CoreMLIntentScorer = CoreMLIntentScorer(),
          client: ChatClient = .live(), appCheck: AppCheckController = .shared) {
-        self.consent = training.defaults.bool(forKey: "onlineAssistant")
         self.training = training
         self.scorer = scorer
         self.client = client
         self.appCheck = appCheck
         messages = training.persistence.loadMessages()
+        // Older builds promised to keep these questions local. Drop the obsolete Settings instructions.
+        for index in messages.indices where messages[index].role == .assistant
+            && messages[index].text.hasPrefix("Kept that on this phone. ") {
+            messages[index].text = "Kept that on this phone."
+            localOnlyMessageIDs.insert(messages[index].id)
+            if index > 0, messages[index - 1].role == .user {
+                localOnlyMessageIDs.insert(messages[index - 1].id)
+            }
+        }
         if let last = messages.last, last.role == .user {
             if let saved = training.lifts.first(where: { $0.id == last.id }) {
                 append(.assistant, "", .record(saved.id, before: nil), operation: last.id)
@@ -53,7 +54,7 @@ final class ChatStore: ObservableObject {
         finishForm("Cancelled")
         try training.deleteAll()
         messages = []
-        pendingTurn = nil
+        localOnlyMessageIDs.removeAll()
         await training.persistence.deleteCloudZone()
     }
 
@@ -87,14 +88,13 @@ final class ChatStore: ObservableObject {
 
     private func summarize(_ set: LiftRecord, messageID: String) {
         summaryTasks.removeValue(forKey: messageID)?.cancel()
-        guard consent else { return }
         let analysis = training.analysis(for: set)
         guard analysis.records.count > 1, appCheck.prepare() else { return }
         summaryTasks[messageID] = Task {
             defer {
                 if !Task.isCancelled { summaryTasks[messageID] = nil }
             }
-            guard let text = try? await client.summarize(analysis), !Task.isCancelled, consent,
+            guard let text = try? await client.summarize(analysis), !Task.isCancelled,
                   let current = training.lifts.first(where: { $0.id == set.id }),
                   training.analysis(for: current) == analysis else { return }
             change(messageID) { $0.insight = .init(text: text, inputDigest: analysis.inputDigest) }
@@ -202,8 +202,7 @@ final class ChatStore: ObservableObject {
                 return
             }
         }
-        pendingTurn = turn
-        if consent { startOnline() } else { requestingConsent = true }
+        startOnline(turn)
     }
 
     private static func topSetChoices(_ text: String) -> [String]? {
@@ -217,25 +216,16 @@ final class ChatStore: ObservableObject {
 
     func retry(_ turn: String) {
         guard activity == nil, messages.contains(where: { $0.id == turn && $0.role == .user }) else { return }
-        pendingTurn = turn
-        if consent { startOnline() } else { requestingConsent = true }
+        startOnline(turn)
     }
 
     /// Sends a question without trying to parse it as a logged set.
     @discardableResult
     func ask(_ raw: String) -> Bool {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard activity == nil, !requestingConsent, !trimmed.isEmpty else { return false }
-        pendingTurn = append(.user, trimmed)
-        if consent { startOnline() } else { requestingConsent = true }
+        guard activity == nil, !trimmed.isEmpty else { return false }
+        startOnline(append(.user, trimmed))
         return true
-    }
-
-    func declineConsent() {
-        requestingConsent = false
-        guard pendingTurn != nil else { return }
-        pendingTurn = nil
-        append(.assistant, "Kept that on this phone. Allow the online assistant in Settings when you want an answer.")
     }
 
     func stop() {
@@ -244,10 +234,7 @@ final class ChatStore: ObservableObject {
         task?.cancel()
     }
 
-    func startOnline() {
-        requestingConsent = false
-        guard consent, let turn = pendingTurn else { return }
-        pendingTurn = nil
+    private func startOnline(_ turn: String) {
         guard appCheck.prepare() else {
             append(.assistant, "Online chat needs Firebase configuration. You can still log a top set here.")
             return
@@ -279,6 +266,7 @@ final class ChatStore: ObservableObject {
         var items: [ChatClient.Item] = []
         var budget = 65000
         for message in messages.reversed() {
+            if localOnlyMessageIDs.contains(message.id) { continue }
             if case .retry = message.attachment { continue }
             var text = message.text
             switch message.attachment {
@@ -328,7 +316,6 @@ final class ChatStore: ObservableObject {
         var sawText = false
         for _ in 0..<8 {
             try Task.checkCancellation()
-            guard consent else { return }
             var replyID: String?
             let output = try await client.stream(input: input, unit: training.unit.rawValue) { type, item in
                 if type == "response.output_item.added",
