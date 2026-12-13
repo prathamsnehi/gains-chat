@@ -128,7 +128,9 @@ final class PersistenceController {
     func loadBodyweightSamples() -> [BodyweightSample] {
         let request = NSFetchRequest<NSManagedObject>(entityName: "BodyweightSample")
         let rows = (try? container.viewContext.fetch(request)) ?? []
-        return rows.compactMap(Self.sample).sorted { $0.recordedAt < $1.recordedAt }
+        return rows.compactMap(Self.sample).sorted {
+            $0.recordedAt == $1.recordedAt ? $0.id < $1.id : $0.recordedAt < $1.recordedAt
+        }
     }
 
     func deleteLift(id: String) throws {

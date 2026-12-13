@@ -32,7 +32,10 @@ struct RootNavigationView: View {
                 sidebar
                     .frame(width: width)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .background(AppPalette.surface.ignoresSafeArea(edges: .vertical))
+                    .background {
+                        SidebarBackdrop(isVisible: sidebarOpen || sidebarDragPhase == .tracking)
+                            .ignoresSafeArea(edges: .vertical)
+                    }
                     .offset(x: -sidebarDirection * width * 0.15 * (1 - sidebarProgress))
                     .allowsHitTesting(sidebarOpen)
                     .accessibilityHidden(!sidebarOpen)

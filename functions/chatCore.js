@@ -16,7 +16,7 @@ function normalizeLift(lift) {
     weight,
     reps,
     unit: lift.unit === "kg" ? "kg" : "lb",
-    performedAt: String(lift.performedAt || "").slice(0, 40),
+    performedAt: String(lift.performedAt || "").slice(0, 40).replace(/^(\d{4}-\d{2}-\d{2})T.*$/, "$1"),
   };
   const snapshot = Number(lift.bodyweightSnapshot);
   if (Number.isFinite(snapshot) && snapshot > 0) normalized.bodyweightSnapshot = snapshot;

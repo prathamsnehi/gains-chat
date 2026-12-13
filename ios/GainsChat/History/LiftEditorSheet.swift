@@ -55,7 +55,7 @@ struct LiftEditorSheet: View {
                 LabeledContent("Estimated 1RM", value: estimate.map {
                     $0.formatted(.number.precision(.fractionLength(0...1))) + " " + unit.label
                 } ?? "—")
-                DatePicker("Date", selection: $performedAt)
+                DatePicker("Date", selection: $performedAt, displayedComponents: .date)
                 if saveFailed {
                     Text("This set could not be saved.")
                         .foregroundStyle(.red)

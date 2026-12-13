@@ -25,7 +25,7 @@ struct ExerciseChartCard: View {
                 )
                 ProgressChart(points: points, selection: $selection, isExerciseDetail: showsRanges)
                 if let point = points.first(where: { $0.id == selection }) {
-                    Text(callout(point))
+                    Text(point.callout)
                         .font(.subheadline)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
@@ -54,11 +54,6 @@ struct ExerciseChartCard: View {
         .onChange(of: points.map(\.id)) { ids in
             if let selection, !ids.contains(selection) { self.selection = nil }
         }
-    }
-
-    private func callout(_ point: ChartPoint) -> String {
-        let when = point.performedAt.formatted(.dateTime.month(.abbreviated).day())
-        return "\(when) · \(formatted(point.estimatedOneRepMax, unit: point.unit.label))"
     }
 
     private func formatted(_ value: Double, unit: String) -> String {
@@ -102,8 +97,13 @@ struct SeriesReadout: View {
     }
 
     private var span: String {
-        let start = summary.earliest.formatted(.dateTime.month(.abbreviated).day())
-        let end = summary.latestDate.formatted(.dateTime.month(.abbreviated).day())
+        let calendar = Calendar.current
+        if calendar.isDate(summary.earliest, inSameDayAs: summary.latestDate) {
+            return summary.earliest.formatted(date: .abbreviated, time: .omitted)
+        }
+        let includeYear = !calendar.isDate(summary.earliest, equalTo: summary.latestDate, toGranularity: .year)
+        let start = WorkoutDay.label(summary.earliest, number: nil, year: includeYear)
+        let end = WorkoutDay.label(summary.latestDate, number: nil, year: includeYear)
         return "\(start) – \(end)"
     }
 

@@ -63,7 +63,7 @@ struct ChatClient {
     }
 
     func stream(input: [Item], unit: String, event: (String, Item) throws -> Void) async throws -> [Item] {
-        let request = try await request(body: ["input": input, "displayUnit": unit])
+        let request = try await request(body: ["input": input, "displayUnit": unit, "localDate": WorkoutDay.string(.now)])
         let (bytes, response) = try await session.bytes(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         for try await line in bytes.lines where line.hasPrefix("data:") {

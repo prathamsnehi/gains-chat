@@ -174,6 +174,38 @@ final class WorkoutFlowTests: XCTestCase {
         XCTAssertEqual(trend.difference, all[5].estimatedOneRepMax - all[1].estimatedOneRepMax)
     }
 
+    func testSameDayEntriesKeepTheirOrderAfterEditsAndReload() throws {
+        let training = library()
+        let day = try XCTUnwrap(WorkoutDay.parse("2026-12-12"))
+        let bench = LogCommand(exerciseID: "bench", name: "Bench Press", aliases: [],
+                               weight: 150, reps: 5, unit: .lb)
+        var first = try training.apply(bench, operationID: "z", date: day)
+        let second = try training.apply(bench, operationID: "a", date: day)
+        var moved = try training.apply(bench, operationID: "b", date: XCTUnwrap(WorkoutDay.parse("2026-12-11")))
+        moved.performedAt = day
+        try training.edit(moved)
+        first.weight = 145
+        try training.edit(first)
+        training.reload()
+
+        let points = training.points("bench", range: .max)
+        XCTAssertEqual(points.map(\.id), [first.id, second.id, moved.id])
+        XCTAssertEqual(points.map(\.dayNumber), [1, 2, 3])
+        XCTAssertEqual(training.history("bench").map(\.id), [moved.id, second.id, first.id])
+        XCTAssertEqual(training.analysis(for: second).records.map(\.id), [first.id, second.id])
+        try training.delete(second)
+        XCTAssertEqual(training.points("bench", range: .max).map(\.dayNumber), [1, 2])
+    }
+
+    func testCalendarDayRangesAndLegacyDateInput() throws {
+        let first = try XCTUnwrap(WorkoutDay.parse("2026-12-05"))
+        let now = try XCTUnwrap(WorkoutDay.parse("2026-12-12")).addingTimeInterval(3600)
+        XCTAssertTrue(ChartRange.oneWeek.contains(first, now: now))
+        XCTAssertFalse(ChartRange.oneWeek.contains(first.addingTimeInterval(-1), now: now))
+        XCTAssertEqual(WorkoutDay.parse("2026-12-05T01:00:00Z"), first)
+        XCTAssertEqual(WorkoutDay.string(first), "2026-12-05")
+    }
+
     func testBodyweightReadingsAccumulateAndReload() throws {
         let training = library()
         let earlier = Date(timeIntervalSince1970: 1_700_000_000)

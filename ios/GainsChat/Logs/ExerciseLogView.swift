@@ -49,7 +49,9 @@ struct ExerciseLogView: View {
         .safeAreaInset(edge: .bottom) { questionField }
         .onAppear { if !visited { visited = true; training.viewed(exerciseID) } }
         .sheet(item: $selected) { set in
-            LiftEditorSheet(lift: set, factorsBodyweight: set.bodyweightSnapshot != nil, displayUnit: training.unit, formula: training.formula, onSave: training.update)
+            LiftEditorSheet(lift: set, factorsBodyweight: set.bodyweightSnapshot != nil, displayUnit: training.unit, formula: training.formula) {
+                try training.edit($0)
+            }
         }
         .alert("Save failed", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK") { failure = nil }

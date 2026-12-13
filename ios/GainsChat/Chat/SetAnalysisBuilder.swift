@@ -9,7 +9,8 @@ enum SetAnalysisBuilder {
         formula: MaxFormula
     ) -> SetAnalysis {
         let earlier = history.filter {
-            $0.exerciseID == set.exerciseID && $0.id != set.id && $0.performedAt < set.performedAt
+            $0.exerciseID == set.exerciseID && $0.id != set.id &&
+                ($0.performedAt < set.performedAt || ($0.performedAt == set.performedAt && $0.id < set.id))
         }.sorted {
             $0.performedAt == $1.performedAt ? $0.id < $1.id : $0.performedAt < $1.performedAt
         }

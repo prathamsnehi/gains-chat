@@ -24,7 +24,7 @@ enum ChartRange: String, CaseIterable, Identifiable {
     }
 
     func contains(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
-        guard let start = startDate(from: now, calendar: calendar) else { return true }
+        guard let start = startDate(from: calendar.startOfDay(for: now), calendar: calendar) else { return true }
         return date >= start
     }
 

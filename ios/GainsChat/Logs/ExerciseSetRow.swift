@@ -10,6 +10,7 @@ struct SetHistoryTable: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let numbers = WorkoutDay.numbers(oldestFirst: sets.reversed(), date: \.performedAt)
         let months = Dictionary(grouping: sets) {
             Calendar.current.dateInterval(of: .month, for: $0.performedAt)?.start ?? $0.performedAt
         }
@@ -33,7 +34,7 @@ struct SetHistoryTable: View {
                 VStack(spacing: 0) {
                     ForEach(rows) { set in
                         if set.id != rows.first?.id { Divider() }
-                        row(set, among: rows)
+                        row(set, number: numbers[set.id])
                     }
                 }
                 .padding(.horizontal, 12)
@@ -43,11 +44,8 @@ struct SetHistoryTable: View {
     }
 
     @ViewBuilder
-    private func row(_ set: LiftRecord, among rows: [LiftRecord]) -> some View {
-        let date = set.performedAt
-        let sameDay = rows.filter { Calendar.current.isDate($0.performedAt, inSameDayAs: date) }.count > 1
-        let dateLabel = date.formatted(.dateTime.day().month(.abbreviated))
-            + (sameDay ? " " + date.formatted(date: .omitted, time: .shortened) : "")
+    private func row(_ set: LiftRecord, number: Int?) -> some View {
+        let dateLabel = WorkoutDay.label(set.performedAt, number: number)
         let estimate = set.estimate(unit: training.unit, formula: training.formula)
         let estimateLabel = estimate.map {
             $0.formatted(.number.precision(.fractionLength(0...1))) + " " + training.unit.label

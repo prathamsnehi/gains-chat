@@ -57,6 +57,7 @@
 		A10000000000000000000026 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* EmptyStateView.swift */; };
 		A10000000000000000000027 /* GainsChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* GainsChatApp.swift */; };
 		A10000000000000000000085 /* ChartRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000084 /* ChartRange.swift */; };
+		B78BB5B6C96B4392BB09772A /* WorkoutDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD85B210AB184233A3D08FB9 /* WorkoutDay.swift */; };
 		A10000000000000000000087 /* ChartRangePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000086 /* ChartRangePicker.swift */; };
 		A10000000000000000000089 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000088 /* ExerciseChartCard.swift */; };
 		A1000000000000000000008B /* ExerciseSetRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000008A /* ExerciseSetRow.swift */; };
@@ -78,6 +79,7 @@
 		CA88C59577694D1BA9025FAB /* ProgressOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7716E5BDAED146E1A6506FE9 /* ProgressOverview.swift */; };
 		19E1320112E04D49980D2C7F /* ExerciseTrend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */; };
 		A10000000000000000000031 /* RootNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* RootNavigationView.swift */; };
+		8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */; };
 		A10000000000000000000032 /* SyncStatusButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* SyncStatusButton.swift */; };
 		A10000000000000000000033 /* TrainingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* TrainingStore.swift */; };
 		A10000000000000000000081 /* AppPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* AppPalette.swift */; };
@@ -125,6 +127,7 @@
 		7716E5BDAED146E1A6506FE9 /* ProgressOverview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressOverview.swift; sourceTree = "<group>"; };
 		15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseTrend.swift; sourceTree = "<group>"; };
 		A10000000000000000000016 /* RootNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootNavigationView.swift; sourceTree = "<group>"; };
+		DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarBackdrop.swift; sourceTree = "<group>"; };
 		A10000000000000000000017 /* SyncStatusButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusButton.swift; sourceTree = "<group>"; };
 		A10000000000000000000018 /* TrainingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000019 /* IntentRouter.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = IntentRouter.mlmodel; sourceTree = "<group>"; };
@@ -136,6 +139,7 @@
 		D3C6370B0BD846779360B152 /* SentMessageBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentMessageBubble.swift; sourceTree = "<group>"; };
 		A100000000000000000000A1 /* BodyweightLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyweightLogView.swift; sourceTree = "<group>"; };
 		A10000000000000000000084 /* ChartRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRange.swift; sourceTree = "<group>"; };
+		AD85B210AB184233A3D08FB9 /* WorkoutDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDay.swift; sourceTree = "<group>"; };
 		A10000000000000000000086 /* ChartRangePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRangePicker.swift; sourceTree = "<group>"; };
 		A10000000000000000000088 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
 		A1000000000000000000008A /* ExerciseSetRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSetRow.swift; sourceTree = "<group>"; };
@@ -171,6 +175,7 @@
 				A1000000000000000000000B /* EmptyStateView.swift */,
 				A1000000000000000000000C /* GainsChatApp.swift */,
 				A10000000000000000000016 /* RootNavigationView.swift */,
+				DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */,
 				A10000000000000000000017 /* SyncStatusButton.swift */,
 			);
 			path = App;
@@ -230,6 +235,7 @@
 			children = (
 				A100000000000000000000A1 /* BodyweightLogView.swift */,
 				A10000000000000000000084 /* ChartRange.swift */,
+				AD85B210AB184233A3D08FB9 /* WorkoutDay.swift */,
 				A10000000000000000000086 /* ChartRangePicker.swift */,
 				A10000000000000000000088 /* ExerciseChartCard.swift */,
 				A10000000000000000000090 /* ExerciseLogView.swift */,
@@ -434,6 +440,7 @@
 				A10000000000000000000083 /* ChatTranscript.swift in Sources */,
 				6CC26BE679984609877D2845 /* SentMessageBubble.swift in Sources */,
 				A10000000000000000000085 /* ChartRange.swift in Sources */,
+				B78BB5B6C96B4392BB09772A /* WorkoutDay.swift in Sources */,
 				A10000000000000000000087 /* ChartRangePicker.swift in Sources */,
 				A10000000000000000000089 /* ExerciseChartCard.swift in Sources */,
 				A10000000000000000000091 /* ExerciseLogView.swift in Sources */,
@@ -455,6 +462,7 @@
 				63DC21BBBB314B0F8B2F5DA7 /* ExerciseSettingsView.swift in Sources */,
 				A10000000000000000000099 /* SettingsExerciseRow.swift in Sources */,
 				A10000000000000000000031 /* RootNavigationView.swift in Sources */,
+				8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */,
 				A10000000000000000000032 /* SyncStatusButton.swift in Sources */,
 				A10000000000000000000033 /* TrainingStore.swift in Sources */,
 			);

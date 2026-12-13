@@ -77,8 +77,8 @@ final class ChatStore: ObservableObject {
     }
 
     func edit(_ set: LiftRecord, messageID: String) throws {
-        try training.update(set)
-        summarize(set, messageID: messageID)
+        let saved = try training.edit(set)
+        summarize(saved, messageID: messageID)
     }
 
     private func cancelSummaries() {
@@ -271,7 +271,7 @@ final class ChatStore: ObservableObject {
             var text = message.text
             switch message.attachment {
             case .record(let id, _): if let set = training.lifts.first(where: { $0.id == id }) {
-                text += " Saved set \(set.id) exercise_id \(set.exerciseID) \(set.exerciseName) \(set.weight) \(set.unit.label) × \(set.reps)"
+                text += " Saved set \(set.id) exercise_id \(set.exerciseID) \(set.exerciseName) \(WorkoutDay.string(set.performedAt)) \(set.weight) \(set.unit.label) × \(set.reps)"
             }
             case .history(let exercise, let recorded):
                 let displayed = Set(recorded)
@@ -371,7 +371,7 @@ final class ChatStore: ObservableObject {
         let unit = (a["unit"] as? String).flatMap(WeightUnit.init(rawValue:)) ?? training.unit
         var date: Date?
         if let dateString = a["performed_at"] as? String {
-            guard let parsed = ISO8601DateFormatter().date(from: dateString) else { throw StoreError.unreadableValue }
+            guard let parsed = WorkoutDay.parse(dateString) else { throw StoreError.unreadableValue }
             date = parsed
         }
         switch name {
@@ -398,7 +398,11 @@ final class ChatStore: ObservableObject {
             }
             let rows = training.history(exercise.id)
             if a["presentation"] as? String == "table" { append(.assistant, "", .history(exercise.id, rows.map(\.id))) }
-            return rows.prefix(100).map { "\($0.id) \($0.performedAt.ISO8601Format()) \($0.weightText(in: training.unit)) × \($0.reps)" }.joined(separator: "\n")
+            let numbers = WorkoutDay.numbers(oldestFirst: rows.reversed(), date: \.performedAt)
+            return rows.prefix(100).map { set in
+                let number = numbers[set.id].map { " #\($0)" } ?? ""
+                return "\(set.id) \(WorkoutDay.string(set.performedAt))\(number) \(set.weightText(in: training.unit)) × \(set.reps)"
+            }.joined(separator: "\n")
         case "log_set":
             activity = "Saving your top set…"
             guard let exercise, let weight = a["weight"] as? Double, let reps = a["reps"] as? Double else { throw StoreError.unreadableValue }
@@ -415,7 +419,7 @@ final class ChatStore: ObservableObject {
             if let weight = a["weight"] as? Double { updated = set.converted(to: unit); updated.weight = weight }
             if let reps = a["reps"] as? Double { updated.reps = reps }
             if let date { updated.performedAt = date }
-            try training.update(updated)
+            updated = try training.edit(updated)
             appendRecord(updated, before: set, turn: turn)
             return "Updated \(updated.id): \(updated.weightText(in: training.unit)) × \(updated.reps)"
         case "delete_set":

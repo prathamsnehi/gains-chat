@@ -43,7 +43,7 @@ struct BodyweightLogView: View {
                     if points.count > 1 {
                         ProgressChart(points: points, selection: $selection)
                         if let point = points.first(where: { $0.id == selection }) {
-                            Text(callout(point))
+                            Text(point.callout)
                                 .font(.subheadline)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
@@ -102,16 +102,18 @@ struct BodyweightLogView: View {
     }
 
     private var chartPoints: [ChartPoint] {
-        training.bodyweightSamples
-            .filter { range.contains($0.recordedAt) }
-            .map { sample in
-                ChartPoint(
-                    id: sample.id,
-                    performedAt: sample.recordedAt,
-                    estimatedOneRepMax: sample.value(in: training.unit),
-                    unit: training.unit
-                )
-            }
+        let samples = training.bodyweightSamples.filter { range.contains($0.recordedAt) }
+        let numbers = WorkoutDay.numbers(oldestFirst: samples, date: \.recordedAt)
+        return samples.map { sample in
+            var point = ChartPoint(
+                id: sample.id,
+                performedAt: sample.recordedAt,
+                estimatedOneRepMax: sample.value(in: training.unit),
+                unit: training.unit
+            )
+            point.dayNumber = numbers[sample.id]
+            return point
+        }
     }
 
     /// A current reading saved before samples existed, shown until the next save.
@@ -137,7 +139,7 @@ struct BodyweightLogView: View {
             }
             ForEach(points.reversed()) { point in
                 HStack {
-                    Text(point.performedAt.formatted(.dateTime.month(.abbreviated).day().year()))
+                    Text(point.dateLabel)
                         .foregroundStyle(.secondary)
                     Spacer()
                     Text(formatted(point.estimatedOneRepMax, unit: point.unit.label))
@@ -149,11 +151,6 @@ struct BodyweightLogView: View {
         }
         .padding(.horizontal, 12)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func callout(_ point: ChartPoint) -> String {
-        let when = point.performedAt.formatted(.dateTime.month(.abbreviated).day())
-        return "\(when) · \(formatted(point.estimatedOneRepMax, unit: point.unit.label))"
     }
 
     private func formatted(_ value: Double, unit: String) -> String {

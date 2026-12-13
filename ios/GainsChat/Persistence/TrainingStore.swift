@@ -43,7 +43,13 @@ final class TrainingStore: ObservableObject {
     func points(_ id: String, range: ChartRange) -> [ChartPoint] {
         let now = Date.now
         let sets = lifts.filter { $0.exerciseID == id && range.contains($0.performedAt, now: now) }
-        return newestFirst(sets).reversed().compactMap { chartPoint(for: $0) }
+        let ordered = newestFirst(sets).reversed()
+        let numbers = WorkoutDay.numbers(oldestFirst: ordered, date: \.performedAt)
+        return ordered.compactMap { set in
+            var point = chartPoint(for: set)
+            point?.dayNumber = numbers[set.id]
+            return point
+        }
     }
 
     func trends(matching query: String) -> [ExerciseTrend] {
@@ -121,7 +127,7 @@ final class TrainingStore: ObservableObject {
             weight: command.weight,
             reps: command.reps,
             unit: command.unit,
-            performedAt: date,
+            performedAt: WorkoutDay.appending(date, after: lifts.lazy.map(\.performedAt)),
             bodyweightSnapshot: command.bodyweightSnapshot
         )
         try persistence.save(lift: lift, exercise: exercise)
@@ -136,7 +142,8 @@ final class TrainingStore: ObservableObject {
     }
 
     func save(bodyweight reading: BodyweightReading, at date: Date = .now) throws {
-        try persistence.save(bodyweight: reading, recordedAt: date)
+        let orderedDate = WorkoutDay.appending(date, after: bodyweightSamples.lazy.map(\.recordedAt))
+        try persistence.save(bodyweight: reading, recordedAt: orderedDate)
         bodyweight = reading
         bodyweightSamples = persistence.loadBodyweightSamples()
     }
@@ -186,6 +193,18 @@ final class TrainingStore: ObservableObject {
         bodyweightSamples = []
         visits = [:]
         defaults.removeObject(forKey: "exerciseVisits")
+    }
+
+    @discardableResult
+    func edit(_ lift: LiftRecord) throws -> LiftRecord {
+        var edited = lift
+        if let previous = lifts.first(where: { $0.id == lift.id }) {
+            edited.performedAt = Calendar.current.isDate(previous.performedAt, inSameDayAs: lift.performedAt)
+                ? previous.performedAt
+                : WorkoutDay.appending(lift.performedAt, after: lifts.lazy.map(\.performedAt))
+        }
+        try update(edited)
+        return edited
     }
 
     func update(_ lift: LiftRecord) throws {
