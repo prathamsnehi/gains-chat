@@ -102,8 +102,10 @@ static float4 logged_set_pulse(float2 pixel, constant PulseUniforms &uniforms,
                    * displacement * size.y / size;
     float pixelation = max(charge * foot, wave * 0.84) * waveFade;
     float2 sampleUV = mix(uv, gridUV, pixelation) + drift;
-    float3 base = content.sample(imageSampler, sampleUV).rgb;
-    float light = dot(original.rgb, float3(0.2126, 0.7152, 0.0722));
+    float4 sampled = content.sample(imageSampler, sampleUV);
+    float3 base = sampled.rgb / max(sampled.a, 0.001);
+    float3 originalRGB = original.rgb / max(original.a, 0.001);
+    float light = dot(originalRGB, float3(0.2126, 0.7152, 0.0722));
     float highlight = crest * mix(0.30, 0.08, smoothstep(0.52, 0.90, light));
     float3 pigment = mix(uniforms.tint.rgb, float3(1.0), highlight);
     float3 rgb = mix(base, pigment, ink * waveFade * (0.75 + 0.23 * crest));
@@ -123,20 +125,20 @@ fragment float4 ascii_pulse_fragment(PulseVaryings in [[stage_in]],
 
     if (style > 2.5) { return logged_set_pulse(in.position.xy, uniforms, content); }
 
-    float divisor = style < 0.5 ? 22.0 : 18.0;
-    float pitch = clamp(min(resolution.x, resolution.y) / divisor, 4.0, 8.0);
     float2 pixel = in.position.xy;
-    float fromBottom = resolution.y - pixel.y;
-    float col = floor(pixel.x / pitch);
-    float row = floor(fromBottom / pitch);
-    float2 center = (float2(col, row) + 0.5) * pitch;
-    float2 delta = float2(pixel.x, fromBottom) - center;
-    float square = step(max(abs(delta.x), abs(delta.y)), pitch * 0.34);
-    float hash = fract(sin(col * 127.1 + row * 311.7) * 43758.5453);
-    float u = saturate(pixel.x / resolution.x);
-    float v = saturate(fromBottom / resolution.y);
 
     if (style < 0.5) {
+        float pitch = clamp(min(resolution.x, resolution.y) / 22.0, 4.0, 8.0);
+        float fromBottom = resolution.y - pixel.y;
+        float col = floor(pixel.x / pitch);
+        float row = floor(fromBottom / pitch);
+        float2 center = (float2(col, row) + 0.5) * pitch;
+        float2 delta = float2(pixel.x, fromBottom) - center;
+        float square = step(max(abs(delta.x), abs(delta.y)), pitch * 0.34);
+        float hash = fract(sin(col * 127.1 + row * 311.7) * 43758.5453);
+        float u = saturate(pixel.x / resolution.x);
+        float v = saturate(fromBottom / resolution.y);
+
         float t = reveal_progress(time);
         float crest = reveal_crest(t, u);
         float fromCrest = v - crest;
@@ -158,16 +160,30 @@ fragment float4 ascii_pulse_fragment(PulseVaryings in [[stage_in]],
         float crestDots = band * step(hash, 0.98);
         float dotAlpha = square * fade * max(field, crestDots);
 
-        float3 straight = base.a < 0.01 ? uniforms.tint.rgb : mix(base.rgb, uniforms.tint.rgb, dotAlpha);
+        float3 baseRGB = base.rgb / max(base.a, 0.001);
+        float3 straight = base.a < 0.01 ? uniforms.tint.rgb : mix(baseRGB, uniforms.tint.rgb, dotAlpha);
         float alpha = base.a + (1.0 - base.a) * dotAlpha;
         return float4(straight, saturate(alpha));
     }
 
-    if (square < 0.5) { return float4(0.0); }
+    // Scale-aware, anti-aliased radial Bayer vignette for ambient empty states.
+    float scale = max(uniforms.card.x, 1.0);
+    float pitch = 4.0 * scale;
+    float2 cell = floor(pixel / pitch);
+    float2 center = (cell + 0.5) * pitch;
+    float2 uv = center / resolution;
+    float2 offset = abs(pixel - center);
+    float square = 1.0 - smoothstep(0.30 * pitch, 0.30 * pitch + 1.0, max(offset.x, offset.y));
+    if (square < 0.001) { return float4(0.0); }
 
-    float breathe = 0.3 + 0.7 * (0.5 + 0.5 * sin(time * 1.15 + row * 0.25 + col * 0.15));
-    float edge = min(min(u, 1.0 - u), min(v, 1.0 - v));
-    float gather = 1.0 - smoothstep(0.0, 0.42, edge);
-    float alpha = step(hash, mix(0.22, 0.55, gather)) * breathe * 0.55;
+    float vignette = 1.0 - smoothstep(0.16, 0.50, length(uv - 0.5));
+    if (vignette < 0.001) { return float4(0.0); }
+
+    float breathe = 0.5 + 0.5 * sin(time * 1.15 + uv.x * 4.8 + uv.y * 3.6);
+    float density = vignette * mix(0.26, 0.68, breathe);
+    float threshold = bayer_rank(uint2(cell));
+    float lit = smoothstep(threshold - 0.04, threshold + 0.04, density)
+              * smoothstep(0.0, 0.08, density);
+    float alpha = square * lit * vignette * 0.50;
     return float4(uniforms.tint.rgb, saturate(alpha));
 }

@@ -14,6 +14,18 @@ enum SetAnalysisBuilder {
         }.sorted {
             $0.performedAt == $1.performedAt ? $0.id < $1.id : $0.performedAt < $1.performedAt
         }
-        return SetAnalysis(records: Array(earlier.suffix(4)) + [set], unit: unit, formula: formula)
+        let isAllTimePR: Bool
+        if !earlier.isEmpty, let currentMax = set.estimate(unit: unit, formula: formula) {
+            let earlierEstimates = earlier.compactMap { $0.estimate(unit: unit, formula: formula) }
+            isAllTimePR = !earlierEstimates.isEmpty && earlierEstimates.allSatisfy { currentMax > $0 }
+        } else {
+            isAllTimePR = false
+        }
+        return SetAnalysis(
+            records: Array(earlier.suffix(4)) + [set],
+            unit: unit,
+            formula: formula,
+            isAllTimePR: isAllTimePR
+        )
     }
 }

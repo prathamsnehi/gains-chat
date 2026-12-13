@@ -51,6 +51,34 @@ final class SetAnalysisTests: XCTestCase {
         XCTAssertEqual(analysis.previousLoad, "165 lb × 5")
         XCTAssertEqual(analysis.sessions.map(\.id), ["w4", "w3", "w2", "w1", "now"])
         XCTAssertEqual(analysis.currentMax, current.estimate(unit: .lb, formula: .epley))
+        XCTAssertTrue(analysis.isAllTimePR)
+        XCTAssertGreaterThan(analysis.delta ?? 0, 0)
+    }
+
+    func testFirstSetIsNotMarkedAsAllTimePR() {
+        let current = lift(id: "now", weight: 155, weeksAgo: 0)
+        let analysis = SetAnalysisBuilder.make(
+            set: current,
+            history: [current],
+            unit: .lb,
+            formula: .epley
+        )
+        XCTAssertFalse(analysis.isAllTimePR)
+        XCTAssertNil(analysis.delta)
+    }
+
+    func testOlderHigherSetPreventsPRBadgeEvenOutsideFiveSessionWindow() {
+        let oldPR = lift(id: "oldPR", weight: 250, weeksAgo: 10)
+        let recent = (1...5).map { lift(id: "w\($0)", weight: 150, weeksAgo: $0) }
+        let current = lift(id: "now", weight: 180, weeksAgo: 0)
+        let analysis = SetAnalysisBuilder.make(
+            set: current,
+            history: [oldPR] + recent + [current],
+            unit: .lb,
+            formula: .epley
+        )
+        XCTAssertFalse(analysis.isAllTimePR)
+        XCTAssertGreaterThan(analysis.delta ?? 0, 0)
     }
 
     func testMatchingSetShowsAFlatComparisonOffline() {

@@ -33,25 +33,57 @@ struct LogsView: View {
                     NavigationLink {
                         BodyweightLogView(training: training)
                     } label: {
-                        LabeledContent("Bodyweight", value: bodyweightText)
+                        bodyweightRow
                     }
                 }
                 if training.exercises.isEmpty {
-                    EmptyStateView(title: "Your exercise log", systemImage: "chart.xyaxis.line", message: "Log your first top set in Chat.", pulse: true)
-                    Button("Open Chat", action: openChat)
-                } else if query.isEmpty {
-                    if order == .recent, !training.suggested.isEmpty {
-                        Section("Suggested") { rows(training.suggested) }
+                    Section {
+                        EmptyStateView(
+                            title: "Your exercise log",
+                            systemImage: "chart.xyaxis.line",
+                            message: "Log your first top set in Chat.",
+                            pulse: true
+                        ) {
+                            Button("Open Chat", action: openChat)
+                                .buttonStyle(.borderedProminent)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
-                    Section(order == .recent ? "All Exercises" : order.title) { rows(ordered(training.exercises)) }
+                } else if trimmedQuery.isEmpty {
+                    let suggested = training.suggested
+                    if order == .recent, !suggested.isEmpty {
+                        Section("Suggested") { rows(suggested) }
+                        let suggestedIDs = Set(suggested.map(\.id))
+                        let remaining = ordered(training.exercises.filter { !suggestedIDs.contains($0.id) })
+                        if !remaining.isEmpty {
+                            Section("More Exercises") { rows(remaining) }
+                        }
+                    } else {
+                        Section(allSectionTitle) { rows(ordered(training.exercises)) }
+                    }
                 } else {
                     let matches = training.exercises.filter { exercise in
-                        ([exercise.name] + exercise.aliases).contains { $0.localizedCaseInsensitiveContains(query) }
+                        ([exercise.name] + exercise.aliases).contains { $0.localizedCaseInsensitiveContains(trimmedQuery) }
                     }
                     if matches.isEmpty {
-                        Text("No exercises matching “\(query)”")
-                        Button("Clear search") { query = "" }
-                    } else { rows(ordered(matches)) }
+                        Section {
+                            EmptyStateView(
+                                title: "No Matching Exercises",
+                                systemImage: "magnifyingglass",
+                                message: "No exercises matching “\(trimmedQuery)”."
+                            ) {
+                                Button("Clear search") { query = "" }
+                                    .buttonStyle(.bordered)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                        }
+                    } else {
+                        Section(allSectionTitle) { rows(ordered(matches)) }
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -61,16 +93,23 @@ struct LogsView: View {
             .toolbar { SidebarButton(action: openSidebar) }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Menu("Sort exercises", systemImage: "arrow.up.arrow.down") {
+                    Menu {
                         Picker("Sort exercises", selection: $order) {
                             ForEach(ExerciseOrder.allCases) { item in
                                 Text(item.title).tag(item)
                             }
                         }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                            .font(.subheadline.weight(order == .recent ? .regular : .semibold))
+                            .foregroundStyle(order == .recent ? .primary : AppPalette.accent)
+                            .padding(6)
+                            .background(order == .recent ? Color.clear : AppPalette.accentTint, in: Circle())
                     }
-                    .labelStyle(.iconOnly)
+                    .accessibilityLabel(order == .recent ? "Sort exercises" : "Sort exercises, \(order.title)")
                 }
             }
+            .onChange(of: order) { _ in Haptics.selection() }
             .navigationDestination(for: ExerciseRoute.self) { route in
                 ExerciseLogView(exerciseID: route.id, training: training, ask: ask, openProgress: { openProgress(route) })
                     .toolbar { SidebarButton(action: openSidebar) }
@@ -78,10 +117,46 @@ struct LogsView: View {
         }
     }
 
-    private var bodyweightText: String {
-        guard let reading = training.bodyweight else { return "Not set" }
-        let value = OneRepMax.convert(reading.weight, from: reading.unit, to: training.unit)
-        return value.formatted(.number.precision(.fractionLength(0...1))) + " " + training.unit.label
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var allSectionTitle: String {
+        order == .recent ? "All Exercises" : "All Exercises · \(order.title)"
+    }
+
+    private var bodyweightRow: some View {
+        HStack(spacing: 12) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Bodyweight")
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                    Text(bodyweightSubtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "scalemass")
+                    .foregroundStyle(AppPalette.accent)
+            }
+            Spacer(minLength: 8)
+            if training.bodyweight != nil {
+                Text(training.formattedBodyweight)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .monospacedDigit()
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var bodyweightSubtitle: String {
+        guard training.bodyweight != nil else { return "Not set" }
+        if let date = training.lastBodyweightDate {
+            return "Updated \(date.formatted(.dateTime.month(.abbreviated).day()))"
+        }
+        return "Saved"
     }
 
     private func ordered(_ exercises: [KnownExercise]) -> [KnownExercise] {
@@ -101,14 +176,40 @@ struct LogsView: View {
 
     private func rows(_ exercises: [KnownExercise]) -> some View {
         ForEach(exercises) { exercise in
+            let latest = training.history(exercise.id).first
             NavigationLink(value: ExerciseRoute(id: exercise.id)) {
                 LogsExerciseRow(
                     exercise: exercise,
-                    setCount: training.history(exercise.id).count,
-                    latest: training.history(exercise.id).first,
+                    latest: latest,
+                    latestEstimate: latest?.estimate(unit: training.unit, formula: training.formula),
                     delta: training.movement(for: exercise.id),
                     unit: training.unit
                 )
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                Button {
+                    Haptics.selection()
+                    openProgress(ExerciseRoute(id: exercise.id))
+                } label: {
+                    Label("Progress", systemImage: "chart.xyaxis.line")
+                }
+                .tint(AppPalette.accent)
+
+                Button {
+                    Haptics.selection()
+                    _ = ask("How is my \(exercise.name) progressing?")
+                } label: {
+                    Label("Ask", systemImage: "bubble.left")
+                }
+                .tint(.indigo)
+            }
+            .contextMenu {
+                Button("View Progress", systemImage: "chart.xyaxis.line") {
+                    openProgress(ExerciseRoute(id: exercise.id))
+                }
+                Button("Ask in Chat", systemImage: "bubble.left") {
+                    _ = ask("How is my \(exercise.name) progressing?")
+                }
             }
         }
     }

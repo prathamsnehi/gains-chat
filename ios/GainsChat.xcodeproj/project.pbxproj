@@ -80,6 +80,11 @@
 		19E1320112E04D49980D2C7F /* ExerciseTrend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */; };
 		A10000000000000000000031 /* RootNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* RootNavigationView.swift */; };
 		8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */; };
+		E10000000000000000000002 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000001 /* Haptics.swift */; };
+		E10000000000000000000004 /* TactileButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000003 /* TactileButtonStyle.swift */; };
+		E10000000000000000000006 /* ChartGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000005 /* ChartGeometry.swift */; };
+		E10000000000000000000008 /* MetalPulseContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000007 /* MetalPulseContext.swift */; };
+		E1000000000000000000000A /* ExerciseDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000009 /* ExerciseDetailSheet.swift */; };
 		A10000000000000000000032 /* SyncStatusButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* SyncStatusButton.swift */; };
 		A10000000000000000000033 /* TrainingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* TrainingStore.swift */; };
 		A10000000000000000000081 /* AppPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* AppPalette.swift */; };
@@ -128,6 +133,11 @@
 		15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseTrend.swift; sourceTree = "<group>"; };
 		A10000000000000000000016 /* RootNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootNavigationView.swift; sourceTree = "<group>"; };
 		DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarBackdrop.swift; sourceTree = "<group>"; };
+		E10000000000000000000001 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		E10000000000000000000003 /* TactileButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TactileButtonStyle.swift; sourceTree = "<group>"; };
+		E10000000000000000000005 /* ChartGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartGeometry.swift; sourceTree = "<group>"; };
+		E10000000000000000000007 /* MetalPulseContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalPulseContext.swift; sourceTree = "<group>"; };
+		E10000000000000000000009 /* ExerciseDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDetailSheet.swift; sourceTree = "<group>"; };
 		A10000000000000000000017 /* SyncStatusButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusButton.swift; sourceTree = "<group>"; };
 		A10000000000000000000018 /* TrainingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000019 /* IntentRouter.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = IntentRouter.mlmodel; sourceTree = "<group>"; };
@@ -176,6 +186,8 @@
 				A1000000000000000000000C /* GainsChatApp.swift */,
 				A10000000000000000000016 /* RootNavigationView.swift */,
 				DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */,
+				E10000000000000000000001 /* Haptics.swift */,
+				E10000000000000000000003 /* TactileButtonStyle.swift */,
 				A10000000000000000000017 /* SyncStatusButton.swift */,
 			);
 			path = App;
@@ -196,6 +208,7 @@
 				A100000000000000000000B7 /* VoiceSpectrumSurface.swift */,
 				A100000000000000000000B5 /* VoiceSpectrumView.swift */,
 				C10000000000000000000001 /* AsciiPulse.metal */,
+				E10000000000000000000007 /* MetalPulseContext.swift */,
 				C10000000000000000000003 /* AsciiPulseSurface.swift */,
 				C10000000000000000000005 /* AsciiPulseView.swift */,
 				C10000000000000000000007 /* AsciiPulseStyle.swift */,
@@ -221,6 +234,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000014 /* ProgressChart.swift */,
+				E10000000000000000000005 /* ChartGeometry.swift */,
 				3DA32401AD2A4831B035B626 /* ExerciseProgressView.swift */,
 				2A1B5B5EFCB14793B68CD172 /* TrendSparkline.swift */,
 				B14BFDD21D204E51BAE1E65E /* ExerciseTrendCard.swift */,
@@ -251,6 +265,7 @@
 			isa = PBXGroup;
 			children = (
 				D11A47D776F24E319970C380 /* ExerciseSettingsView.swift */,
+				E10000000000000000000009 /* ExerciseDetailSheet.swift */,
 				A10000000000000000000098 /* SettingsExerciseRow.swift */,
 				A10000000000000000000094 /* SettingsView.swift */,
 			);
@@ -463,6 +478,11 @@
 				A10000000000000000000099 /* SettingsExerciseRow.swift in Sources */,
 				A10000000000000000000031 /* RootNavigationView.swift in Sources */,
 				8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */,
+				E10000000000000000000002 /* Haptics.swift in Sources */,
+				E10000000000000000000004 /* TactileButtonStyle.swift in Sources */,
+				E10000000000000000000006 /* ChartGeometry.swift in Sources */,
+				E10000000000000000000008 /* MetalPulseContext.swift in Sources */,
+				E1000000000000000000000A /* ExerciseDetailSheet.swift in Sources */,
 				A10000000000000000000032 /* SyncStatusButton.swift in Sources */,
 				A10000000000000000000033 /* TrainingStore.swift in Sources */,
 			);

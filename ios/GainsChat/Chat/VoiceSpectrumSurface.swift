@@ -15,10 +15,12 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
     private var accent = SIMD3<Float>.zero
     private var lightAppearance = false
     private var cornerRadius: Float = 0
+    private var isSectionActive = true
 
     override init(frame: CGRect, device: MTLDevice?) {
-        let device = device ?? MTLCreateSystemDefaultDevice()
-        super.init(frame: frame, device: device)
+        let context = MetalPulseContext.shared
+        let resolvedDevice = device ?? context.device
+        super.init(frame: frame, device: resolvedDevice)
         isOpaque = false
         backgroundColor = .clear
         layer.isOpaque = false
@@ -28,8 +30,14 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
         enableSetNeedsDisplay = true
         preferredFramesPerSecond = 60
         isUserInteractionEnabled = false
-        commandQueue = device?.makeCommandQueue()
-        pipeline = Self.makePipeline(device: device, pixelFormat: colorPixelFormat)
+
+        if let resolvedDevice, resolvedDevice.registryID == context.device?.registryID {
+            commandQueue = context.commandQueue
+            pipeline = context.voiceSpectrumPipeline(pixelFormat: colorPixelFormat)
+        } else if let resolvedDevice {
+            commandQueue = resolvedDevice.makeCommandQueue()
+            pipeline = MetalPulseContext.makeVoiceSpectrumPipeline(device: resolvedDevice, pixelFormat: colorPixelFormat)
+        }
         delegate = self
     }
 
@@ -37,12 +45,28 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
         fatalError("VoiceSpectrumSurface is created in code")
     }
 
-    func configure(generating: Bool, typingBeat: UInt, voiceLevel: Float,
-                   reduceMotion: Bool, lightAppearance: Bool, accent: SIMD3<Float>, cornerRadius: Float) {
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        preferredFramesPerSecond = window?.screen.maximumFramesPerSecond ?? 60
+        syncPlayback(at: CACurrentMediaTime())
+    }
+
+    func configure(
+        generating: Bool,
+        typingBeat: UInt,
+        voiceLevel: Float,
+        reduceMotion: Bool,
+        lightAppearance: Bool,
+        accent: SIMD3<Float>,
+        cornerRadius: Float,
+        isSectionActive: Bool = true
+    ) {
         let now = CACurrentMediaTime()
         self.accent = accent
         self.lightAppearance = lightAppearance
         self.cornerRadius = cornerRadius
+        self.isSectionActive = isSectionActive
+        preferredFramesPerSecond = window?.screen.maximumFramesPerSecond ?? 60
 
         if reduceMotion {
             keyTimes = SIMD3(repeating: -.infinity)
@@ -71,11 +95,20 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
             self.voiceLevel = voiceLevel
         }
         previousBeat = typingBeat
-        if isPaused && (self.generating || self.voiceLevel > 0 || now - keyTimes.x < 1) {
+        syncPlayback(at: now)
+        // A running surface draws its transparent last frame before pausing.
+    }
+
+    private func syncPlayback(at now: CFTimeInterval) {
+        guard window != nil, isSectionActive else {
+            isPaused = true
+            enableSetNeedsDisplay = true
+            return
+        }
+        if isPaused && (generating || voiceLevel > 0 || now - keyTimes.x < 1) {
             enableSetNeedsDisplay = false
             isPaused = false
         }
-        // A running surface draws its transparent last frame before pausing.
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -115,17 +148,6 @@ final class VoiceSpectrumSurface: MTKView, MTKViewDelegate {
 
     private func release(since end: CFTimeInterval, at now: CFTimeInterval) -> Float {
         Float(max(0, 1 - (now - end) / 0.26))
-    }
-
-    private static func makePipeline(device: MTLDevice?, pixelFormat: MTLPixelFormat) -> MTLRenderPipelineState? {
-        guard let device, let library = device.makeDefaultLibrary(),
-              let vertex = library.makeFunction(name: "voice_spectrum_vertex"),
-              let fragment = library.makeFunction(name: "voice_spectrum_fragment") else { return nil }
-        let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = vertex
-        descriptor.fragmentFunction = fragment
-        descriptor.colorAttachments[0].pixelFormat = pixelFormat
-        return try? device.makeRenderPipelineState(descriptor: descriptor)
     }
 }
 

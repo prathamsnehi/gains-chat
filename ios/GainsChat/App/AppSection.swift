@@ -1,3 +1,5 @@
+import SwiftUI
+
 enum AppSection: CaseIterable {
     case chat
     case logs
@@ -20,5 +22,25 @@ enum AppSection: CaseIterable {
         case .progress: "chart.xyaxis.line"
         case .settings: "gearshape"
         }
+    }
+
+    var selectedIcon: String {
+        switch self {
+        case .chat: "bubble.left.fill"
+        case .logs: "list.bullet"
+        case .progress: "chart.xyaxis.line"
+        case .settings: "gearshape.fill"
+        }
+    }
+}
+
+private struct SectionActiveKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var isSectionActive: Bool {
+        get { self[SectionActiveKey.self] }
+        set { self[SectionActiveKey.self] = newValue }
     }
 }

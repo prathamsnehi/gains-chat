@@ -3,6 +3,7 @@ import SwiftUI
 struct ChatTranscript: View {
     @ObservedObject var chat: ChatStore
     @ObservedObject var training: TrainingStore
+    var prefill: ((String) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var arrivedID: String?
@@ -29,14 +30,21 @@ struct ChatTranscript: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            rows(messages[..<historyEnd])
+                            rows(messages[..<historyEnd], in: messages)
                         }
                         if let prompt {
                             // Keep recent exchanges together so lazy height estimates can't move
                             // the visible conversation as each new message arrives.
                             VStack(alignment: .leading, spacing: 0) {
-                                rows(messages[historyEnd..<start])
-                                VStack(alignment: .leading, spacing: 20) {
+                                rows(messages[historyEnd..<start], in: messages)
+                                if start > 0 {
+                                    if !Calendar.current.isDate(messages[start - 1].createdAt, inSameDayAs: prompt.createdAt) {
+                                        dayDivider(for: prompt.createdAt)
+                                    } else {
+                                        Color.clear.frame(height: 8)
+                                    }
+                                }
+                                VStack(alignment: .leading, spacing: 12) {
                                     SentMessageBubble(text: prompt.text)
                                         .opacity(sending ? 0 : 1)
                                         .scaleEffect(sending && !reduceMotion ? 0.94 : 1, anchor: .bottomTrailing)
@@ -46,7 +54,7 @@ struct ChatTranscript: View {
                                             guard let frame, arrivedID != prompt.id else { return }
                                             place(prompt.id, at: start, frame: frame, height: viewport.size.height)
                                         }
-                                    replies(turn.dropFirst())
+                                    replies(turn.dropFirst(), sending: sending)
                                         .opacity(sending ? 0 : 1)
                                         .offset(y: sending ? 8 : 0)
                                         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: sending)
@@ -96,16 +104,84 @@ struct ChatTranscript: View {
         }
     }
 
-    private func rows(_ messages: ArraySlice<ChatMessage>) -> some View {
-        ForEach(messages) { message in
-            ChatMessageRow(message: message, training: training, chat: chat)
-                .padding(.top, message.role == .user ? inset : 20)
+    private struct RowItem: Identifiable {
+        let message: ChatMessage
+        let dayChanged: Bool
+        let topPadding: CGFloat
+        var id: String { message.id }
+    }
+
+    private func rowItems(for slice: ArraySlice<ChatMessage>, in all: [ChatMessage]) -> [RowItem] {
+        slice.indices.map { index in
+            let message = all[index]
+            let previous = index > all.startIndex ? all[index - 1] : nil
+            let dayChanged = previous.map { !Calendar.current.isDate($0.createdAt, inSameDayAs: message.createdAt) } ?? false
+            let topPadding: CGFloat
+            if index == all.startIndex {
+                topPadding = inset
+            } else if dayChanged {
+                topPadding = 12
+            } else if message.role == .user {
+                topPadding = 24
+            } else {
+                topPadding = 12
+            }
+            return RowItem(message: message, dayChanged: dayChanged, topPadding: topPadding)
         }
+    }
+
+    private func rows(_ slice: ArraySlice<ChatMessage>, in all: [ChatMessage]) -> some View {
+        ForEach(rowItems(for: slice, in: all)) { item in
+            VStack(alignment: .leading, spacing: 0) {
+                if item.dayChanged {
+                    dayDivider(for: item.message.createdAt)
+                }
+                ChatMessageRow(
+                    message: item.message,
+                    training: training,
+                    chat: chat,
+                    revealReady: true,
+                    isLatestTurn: false
+                )
+                .padding(.top, item.topPadding)
+            }
+            .id(item.id)
+        }
+    }
+
+    private func dayDivider(for date: Date) -> some View {
+        let calendar = Calendar.current
+        let label: String
+        if calendar.isDateInToday(date) {
+            label = "Today"
+        } else if calendar.isDateInYesterday(date) {
+            label = "Yesterday"
+        } else if calendar.isDate(date, equalTo: .now, toGranularity: .year) {
+            label = date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        } else {
+            label = date.formatted(.dateTime.month(.abbreviated).day().year())
+        }
+        return HStack(spacing: 10) {
+            Rectangle()
+                .fill(AppPalette.hairline)
+                .frame(height: 0.5)
+            Text(label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            Rectangle()
+                .fill(AppPalette.hairline)
+                .frame(height: 0.5)
+        }
+        .padding(.top, 20)
+        .padding(.bottom, 4)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func place(_ id: String, at index: Int, frame: CGRect, height: CGFloat) {
         let occupied = max(0, frame.minY - inset)
         if occupied > 0 && (occupied >= height * liftThreshold || frame.maxY > height - inset) {
+            inFlight = false
             visibleStart = index
             liftingID = id
         } else {
@@ -145,36 +221,126 @@ struct ChatTranscript: View {
         }
     }
 
-    private func replies(_ messages: ArraySlice<ChatMessage>) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
+    private func replies(_ messages: ArraySlice<ChatMessage>, sending: Bool) -> some View {
+        let streamingText = messages.last.map { $0.attachment == nil && !$0.text.isEmpty } ?? false
+        return VStack(alignment: .leading, spacing: 14) {
             ForEach(messages) { message in
-                ChatMessageRow(message: message, training: training, chat: chat)
-                    .id(message.id)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
+                ChatMessageRow(
+                    message: message,
+                    training: training,
+                    chat: chat,
+                    revealReady: !sending,
+                    isLatestTurn: true
+                )
+                .id(message.id)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
             }
-            if let activity = chat.activity, messages.isEmpty {
-                Text(activity)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            if let activity = chat.activity, !streamingText {
+                ActivityStatusRow(text: activity)
                     .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.22), value: messages.last?.id)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: messages.last?.id)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: chat.activity)
     }
 
     private var welcome: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             ZStack {
                 if !reduceMotion {
                     AsciiPulseView(style: .ambient, reduceMotion: false)
-                        .frame(width: 140, height: 96)
+                        .frame(width: 152, height: 104)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
-                Image(systemName: "figure.strengthtraining.traditional").font(.largeTitle).foregroundStyle(.secondary)
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.largeTitle)
+                    .foregroundStyle(.secondary)
             }
-            Text("Log a top set").font(.title2.bold())
-            Text("Try “bp 155 5” or ask about your progress.").font(.subheadline).foregroundStyle(.secondary)
-        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text("Log a top set")
+                .font(.title2.bold())
+            Text("Type shorthand like “bp 155 5” or ask about your training.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 300)
+            VStack(spacing: 8) {
+                starterChip("bp 155 5", systemImage: "dumbbell") {
+                    if let prefill {
+                        prefill("bp 155 5")
+                    } else {
+                        chat.send("bp 155 5")
+                    }
+                }
+                starterChip("What was my last bench?", systemImage: "clock.arrow.circlepath") {
+                    chat.send("What was my last bench?")
+                }
+                starterChip("Add an exercise", systemImage: "plus.circle") {
+                    chat.openForm()
+                }
+            }
+            .padding(.top, 8)
+            .frame(maxWidth: 280)
+        }
+        .padding(.horizontal, AppMetrics.inset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func starterChip(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: AppMetrics.rowRadius, style: .continuous)
+        return Button {
+            Haptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppPalette.accent)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 4)
+                Image(systemName: "arrow.up.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: AppMetrics.minimumTap, alignment: .leading)
+            .background(AppPalette.surface, in: shape)
+            .overlay {
+                shape
+                    .strokeBorder(AppPalette.hairline, lineWidth: 0.5)
+                    .allowsHitTesting(false)
+            }
+        }
+        .buttonStyle(TactileButtonStyle())
+    }
+}
+
+private struct ActivityStatusRow: View {
+    let text: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dimmed = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(AppPalette.accent)
+                .frame(width: 7, height: 7)
+                .opacity(reduceMotion ? 0.8 : (dimmed ? 0.25 : 0.95))
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                dimmed = true
+            }
+        }
     }
 }

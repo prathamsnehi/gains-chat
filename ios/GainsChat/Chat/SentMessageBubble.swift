@@ -2,11 +2,13 @@ import SwiftUI
 
 struct SentMessageBubble: View {
     let text: String
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: AppMetrics.bubbleRadius, style: .continuous)
+        let dark = colorScheme == .dark
         HStack(spacing: 0) {
             Spacer(minLength: typeSize.isAccessibilitySize ? 0 : 40)
             Text(text)
@@ -24,13 +26,23 @@ struct SentMessageBubble: View {
                     .overlay { shape.fill(.black.opacity(contrast == .increased ? 0.22 : 0)) }
                     .overlay {
                         shape.strokeBorder(
-                            LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.06), .clear],
-                                           startPoint: .top, endPoint: .bottom),
+                            LinearGradient(
+                                colors: [
+                                    .white.opacity(dark ? 0.22 : 0.45),
+                                    .white.opacity(dark ? 0.04 : 0.06),
+                                    .clear,
+                                ],
+                                startPoint: .top, endPoint: .bottom
+                            ),
                             lineWidth: 1
                         )
                     }
-                    .shadow(color: AppPalette.accent.opacity(0.20), radius: 8, y: 4)
-                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                    .shadow(
+                        color: AppPalette.accent.opacity(dark ? 0.10 : 0.20),
+                        radius: dark ? 6 : 8,
+                        y: dark ? 3 : 4
+                    )
+                    .shadow(color: .black.opacity(dark ? 0.18 : 0.08), radius: 2, y: 1)
                 }
                 .contentShape(.contextMenuPreview, shape)
                 .contextMenu {

@@ -11,6 +11,7 @@ struct SetAnalysis: Equatable {
     var records: [LiftRecord]
     var unit: WeightUnit
     var formula: MaxFormula
+    var isAllTimePR: Bool = false
 
     var previousLoad: String? {
         guard let previous = records.dropLast().last else { return nil }
@@ -19,6 +20,15 @@ struct SetAnalysis: Equatable {
 
     var currentMax: Double? {
         records.last?.estimate(unit: unit, formula: formula)
+    }
+
+    var delta: Double? {
+        guard let currentMax,
+              let previous = records.dropLast().last?.estimate(unit: unit, formula: formula) else {
+            return nil
+        }
+        let rounded = ((currentMax - previous) * 10).rounded() / 10
+        return rounded == 0 ? 0 : rounded
     }
 
     var sessions: [Session] {
@@ -44,10 +54,7 @@ struct SetAnalysis: Equatable {
     }
 
     var comparison: String? {
-        guard let currentMax, let previous = records.dropLast().last?.estimate(unit: unit, formula: formula) else {
-            return nil
-        }
-        let change = ((currentMax - previous) * 10).rounded() / 10
+        guard let change = delta else { return nil }
         if change == 0 { return "Estimated 1RM matched your last set." }
         let amount = abs(change).formatted(.number.precision(.fractionLength(0...1)))
         return "Estimated 1RM \(change > 0 ? "up" : "down") \(amount) \(unit.label) since last set."

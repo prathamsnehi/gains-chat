@@ -2,12 +2,22 @@ import CloudKit
 import Foundation
 import GainsCore
 
+enum SyncState: Equatable {
+    case checking
+    case available
+    case noAccount
+    case restricted
+    case unavailable
+}
+
 @MainActor
 final class TrainingStore: ObservableObject {
     @Published private(set) var exercises: [KnownExercise] = []
     @Published private(set) var lifts: [LiftRecord] = []
     @Published private(set) var bodyweight: BodyweightReading?
     @Published private(set) var bodyweightSamples: [BodyweightSample] = []
+    @Published private(set) var syncState: SyncState = .checking
+    @Published private(set) var syncRefreshing = false
     @Published private(set) var syncSummary = "Checking iCloud…"
 
     @Published var unit: WeightUnit { didSet { defaults.set(unit.rawValue, forKey: "displayUnit") } }
@@ -110,6 +120,27 @@ final class TrainingStore: ObservableObject {
         return estimates[estimates.count - 1] - estimates[estimates.count - 2]
     }
 
+    func bestEstimate(for exerciseID: String) -> (id: String, value: Double)? {
+        var best: (id: String, value: Double)?
+        for set in history(exerciseID) {
+            guard let value = set.estimate(unit: unit, formula: formula) else { continue }
+            if best == nil || value > best!.value {
+                best = (set.id, value)
+            }
+        }
+        return best
+    }
+
+    var formattedBodyweight: String {
+        guard let reading = bodyweight else { return "Not set" }
+        let value = OneRepMax.convert(reading.weight, from: reading.unit, to: unit)
+        return value.formatted(.number.precision(.fractionLength(0...1))) + " " + unit.label
+    }
+
+    var lastBodyweightDate: Date? {
+        bodyweightSamples.last?.recordedAt
+    }
+
     func apply(_ command: LogCommand, operationID: String = UUID().uuidString, date: Date = .now) throws -> LiftRecord {
         if let saved = lifts.first(where: { $0.id == operationID }) { return saved }
         let exerciseID = command.exerciseID ?? UUID().uuidString
@@ -148,6 +179,30 @@ final class TrainingStore: ObservableObject {
         bodyweightSamples = persistence.loadBodyweightSamples()
     }
 
+    func updateBodyweightSample(_ sample: BodyweightSample) throws {
+        var updated = sample
+        if let previous = bodyweightSamples.first(where: { $0.id == sample.id }) {
+            updated.recordedAt = Calendar.current.isDate(previous.recordedAt, inSameDayAs: sample.recordedAt)
+                ? previous.recordedAt
+                : WorkoutDay.appending(sample.recordedAt, after: bodyweightSamples.lazy.filter { $0.id != sample.id }.map(\.recordedAt))
+        }
+        try persistence.updateBodyweightSample(updated)
+        try reloadBodyweightFromSamples()
+    }
+
+    func deleteBodyweightSample(id: String) throws {
+        try persistence.deleteBodyweightSample(id: id)
+        try reloadBodyweightFromSamples()
+    }
+
+    private func reloadBodyweightFromSamples() throws {
+        let samples = persistence.loadBodyweightSamples()
+        let latest = samples.last.map { BodyweightReading(weight: $0.weight, unit: $0.unit) }
+        try persistence.syncAthleteBodyweight(to: latest)
+        bodyweightSamples = samples
+        bodyweight = latest
+    }
+
     func addExercise(name: String, factorsBodyweight: Bool) throws {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -174,6 +229,36 @@ final class TrainingStore: ObservableObject {
         exercise.factorsBodyweight = factors
         try persistence.save(exercise: exercise)
         exercises = exercises.map { $0.id == exerciseID ? exercise : $0 }
+    }
+
+    func updateExercise(id: String, name: String, aliases: [String], factorsBodyweight: Bool) throws {
+        guard let existing = exercises.first(where: { $0.id == id }) else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var seen = Set<String>()
+        let normalizedAliases = aliases.compactMap { raw -> String? in
+            let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !cleaned.isEmpty, seen.insert(cleaned).inserted else { return nil }
+            return cleaned
+        }
+        let updated = KnownExercise(
+            id: id,
+            name: trimmed,
+            aliases: normalizedAliases,
+            factorsBodyweight: factorsBodyweight
+        )
+        try persistence.save(exercise: updated)
+        if existing.name != trimmed {
+            var updatedLifts = lifts
+            for index in updatedLifts.indices where updatedLifts[index].exerciseID == id {
+                updatedLifts[index].exerciseName = trimmed
+                try persistence.save(lift: updatedLifts[index])
+            }
+            lifts = updatedLifts
+        }
+        exercises = exercises
+            .map { $0.id == id ? updated : $0 }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     func deleteExercise(id: String) throws {
@@ -218,9 +303,22 @@ final class TrainingStore: ObservableObject {
     }
 
     func refreshSyncStatus() async {
+        syncRefreshing = true
+        defer { syncRefreshing = false }
         let identifier = PersistenceController.cloudContainerIdentifier
         let status = (try? await CKContainer(identifier: identifier).accountStatus()) ?? .couldNotDetermine
+        syncState = Self.state(for: status)
         syncSummary = Self.summary(for: status)
+    }
+
+    private static func state(for status: CKAccountStatus) -> SyncState {
+        switch status {
+        case .available: .available
+        case .noAccount: .noAccount
+        case .restricted: .restricted
+        case .couldNotDetermine, .temporarilyUnavailable: .unavailable
+        @unknown default: .unavailable
+        }
     }
 
     private static func summary(for status: CKAccountStatus) -> String {

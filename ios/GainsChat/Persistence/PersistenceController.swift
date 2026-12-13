@@ -133,6 +133,44 @@ final class PersistenceController {
         }
     }
 
+    func updateBodyweightSample(_ sample: BodyweightSample) throws {
+        guard sample.weight.isFinite, sample.weight > 0 else {
+            throw StoreError.unreadableValue
+        }
+        let context = container.viewContext
+        let object = existing("BodyweightSample", id: sample.id)
+            ?? NSEntityDescription.insertNewObject(forEntityName: "BodyweightSample", into: context)
+        object.setValue(sample.id, forKey: "id")
+        object.setValue(sample.weight, forKey: "weight")
+        object.setValue(sample.unit.rawValue, forKey: "unit")
+        object.setValue(sample.recordedAt, forKey: "recordedAt")
+        try commit()
+    }
+
+    func deleteBodyweightSample(id: String) throws {
+        if let object = existing("BodyweightSample", id: id) {
+            container.viewContext.delete(object)
+            try commit()
+        }
+    }
+
+    func syncAthleteBodyweight(to reading: BodyweightReading?) throws {
+        let context = container.viewContext
+        if let reading {
+            guard reading.weight.isFinite, reading.weight > 0 else {
+                throw StoreError.unreadableValue
+            }
+            let object = existing("Athlete", id: Self.athleteID)
+                ?? NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: context)
+            object.setValue(Self.athleteID, forKey: "id")
+            object.setValue(reading.weight, forKey: "bodyweight")
+            object.setValue(reading.unit.rawValue, forKey: "unit")
+        } else if let object = existing("Athlete", id: Self.athleteID) {
+            context.delete(object)
+        }
+        try commit()
+    }
+
     func deleteLift(id: String) throws {
         if let object = existing("Lift", id: id) {
             container.viewContext.delete(object)

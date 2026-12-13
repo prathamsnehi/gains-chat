@@ -221,6 +221,42 @@ final class WorkoutFlowTests: XCTestCase {
         XCTAssertNil(restored.bodyweight)
     }
 
+    func testBodyweightSamplesCanBeEditedAndDeleted() throws {
+        let training = library()
+        let earlier = Date(timeIntervalSince1970: 1_700_000_000)
+        let later = Date(timeIntervalSince1970: 1_700_086_400)
+        try training.save(bodyweight: BodyweightReading(weight: 180, unit: .lb), at: earlier)
+        try training.save(bodyweight: BodyweightReading(weight: 1850, unit: .lb), at: later)
+        XCTAssertEqual(training.bodyweight?.weight, 1850)
+
+        var bad = try XCTUnwrap(training.bodyweightSamples.last)
+        bad.weight = 185
+        try training.updateBodyweightSample(bad)
+        XCTAssertEqual(training.bodyweight?.weight, 185)
+
+        try training.deleteBodyweightSample(id: bad.id)
+        XCTAssertEqual(training.bodyweightSamples.count, 1)
+        XCTAssertEqual(training.bodyweight?.weight, 180)
+
+        let remaining = try XCTUnwrap(training.bodyweightSamples.first)
+        try training.deleteBodyweightSample(id: remaining.id)
+        XCTAssertTrue(training.bodyweightSamples.isEmpty)
+        XCTAssertNil(training.bodyweight)
+    }
+
+    func testExerciseRenameAndAliasUpdate() throws {
+        let training = library()
+        let bench = LogCommand(exerciseID: "bench", name: "Barbell Bench Press", aliases: ["bp"],
+                               weight: 185, reps: 5, unit: .lb)
+        _ = try training.apply(bench)
+        try training.updateExercise(id: "bench", name: "Flat Bench", aliases: ["bp", "flat", " BP "], factorsBodyweight: true)
+        let updated = try XCTUnwrap(training.exercises.first { $0.id == "bench" })
+        XCTAssertEqual(updated.name, "Flat Bench")
+        XCTAssertEqual(updated.aliases, ["bp", "flat"])
+        XCTAssertTrue(updated.factorsBodyweight)
+        XCTAssertEqual(training.lifts.first?.exerciseName, "Flat Bench")
+    }
+
     func testAskingAboutALiftDoesNotSaveASet() {
         let training = library()
         let chat = ChatStore(training: training, client: .offline())

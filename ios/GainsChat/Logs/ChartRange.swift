@@ -23,6 +23,24 @@ enum ChartRange: String, CaseIterable, Identifiable {
         }
     }
 
+    var accessibilityName: String {
+        switch self {
+        case .oneWeek: "1 week"
+        case .twoWeeks: "2 weeks"
+        case .oneMonth: "1 month"
+        case .threeMonths: "3 months"
+        case .sixMonths: "6 months"
+        case .oneYear: "1 year"
+        case .max: "All time"
+        }
+    }
+
+    static func populated(for dates: [Date], now: Date = .now, calendar: Calendar = .current) -> Set<ChartRange> {
+        Set(allCases.filter { range in
+            dates.contains { range.contains($0, now: now, calendar: calendar) }
+        })
+    }
+
     func contains(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
         guard let start = startDate(from: calendar.startOfDay(for: now), calendar: calendar) else { return true }
         return date >= start
