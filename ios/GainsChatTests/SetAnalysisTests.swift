@@ -48,13 +48,10 @@ final class SetAnalysisTests: XCTestCase {
             unit: .lb,
             formula: .epley
         )
-        XCTAssertEqual(analysis.tone, .above)
-        XCTAssertEqual(analysis.title, "Above usual")
-        XCTAssertGreaterThan(analysis.score, 75)
-        XCTAssertTrue(analysis.explanation.contains("above"))
+        XCTAssertEqual(analysis.previousLoad, "165 lb × 5")
+        XCTAssertEqual(analysis.sessions.map(\.id), ["w4", "w3", "w2", "w1", "now"])
         XCTAssertTrue(analysis.trend.contains("climbing"))
         XCTAssertEqual(analysis.recommendation, "Raise the weight by 5 lb next session.")
-        XCTAssertEqual(analysis.loadText.contains("200"), true)
     }
 
     func testMatchingSetStaysInRangeAndKeepsTheWeight() {
@@ -66,9 +63,8 @@ final class SetAnalysisTests: XCTestCase {
             unit: .lb,
             formula: .epley
         )
-        XCTAssertEqual(analysis.tone, .inside)
-        XCTAssertEqual(analysis.score, 75)
-        XCTAssertEqual(analysis.title, "In range")
+        XCTAssertEqual(analysis.previousLoad, "170 lb × 5")
+        XCTAssertEqual(analysis.sessions.count, 5)
         XCTAssertTrue(analysis.trend.contains("holding level"))
         XCTAssertEqual(analysis.recommendation, "Keep the same weight next session.")
     }
@@ -82,9 +78,8 @@ final class SetAnalysisTests: XCTestCase {
             unit: .lb,
             formula: .epley
         )
-        XCTAssertEqual(analysis.tone, .under)
-        XCTAssertLessThan(analysis.score, 75)
-        XCTAssertEqual(analysis.title, "Under usual")
+        XCTAssertEqual(analysis.previousLoad, "170 lb × 5")
+        XCTAssertEqual(analysis.sessions.last?.id, "now")
         XCTAssertEqual(analysis.recommendation, "Keep the same weight next session.")
     }
 
@@ -96,9 +91,9 @@ final class SetAnalysisTests: XCTestCase {
             unit: .lb,
             formula: .epley
         )
-        XCTAssertEqual(analysis.title, "In range")
+        XCTAssertNil(analysis.previousLoad)
+        XCTAssertEqual(analysis.sessions.map(\.id), ["now"])
         XCTAssertEqual(analysis.trend, "No earlier session to compare yet.")
-        XCTAssertTrue(analysis.explanation.contains("One set so far"))
         XCTAssertEqual(analysis.recommendation, "Log another session before changing the weight.")
     }
 
@@ -119,14 +114,13 @@ final class SetAnalysisTests: XCTestCase {
             unit: .lb,
             formula: .epley
         )
-        XCTAssertEqual(analysis.tone, .above)
-        XCTAssertEqual(analysis.title, "Above usual")
-        XCTAssertEqual(analysis.trend, "Compared with your last session.")
-        XCTAssertEqual(analysis.explanation, "This set is above your last session for bench press.")
+        XCTAssertEqual(analysis.previousLoad, "155 lb × 5")
+        XCTAssertEqual(analysis.sessions.map(\.id), ["earlier", "now"])
+        XCTAssertTrue(analysis.trend.contains("climbing"))
         XCTAssertEqual(analysis.recommendation, "Raise the weight by 5 lb next session.")
     }
 
-    func testTheTrendKeepsTheMostRecentEightSessions() {
+    func testTheOutlineKeepsTheMostRecentFiveSessions() {
         let history = (1...10).map { lift(id: "w\($0)", weight: 100 + Double($0), weeksAgo: $0) }
         let current = lift(id: "now", weight: 120, weeksAgo: 0)
         let analysis = SetAnalysisBuilder.make(
@@ -135,8 +129,9 @@ final class SetAnalysisTests: XCTestCase {
             unit: .lb,
             formula: .epley
         )
-        XCTAssertTrue(analysis.trend.hasPrefix("Your last 8 sessions"))
-        XCTAssertEqual(analysis.tone, .above)
+        XCTAssertEqual(analysis.sessions.map(\.id), ["w4", "w3", "w2", "w1", "now"])
+        XCTAssertEqual(analysis.previousLoad, "101 lb × 5")
+        XCTAssertTrue(analysis.trend.hasPrefix("Your last 5 sessions"))
     }
 
     func testAFreshLogHoldsTheAnalysisCardUntilTheEntrySettles() throws {

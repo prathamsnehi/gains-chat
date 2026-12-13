@@ -21,15 +21,19 @@ struct SetAnalysisCard: View {
 }
 
 #Preview {
+    let start = Date(timeIntervalSince1970: 1_765_555_200)
     SetAnalysisCard(analysis: SetAnalysis(
-        score: 86,
-        title: "Above usual",
-        explanation: "This set sits above your usual range for barbell bench press.",
-        position: 0.8,
-        tone: .above,
-        trend: "Your last 7 sessions are still climbing.",
+        trend: "Your last 5 sessions are still climbing.",
         recommendation: "Raise the weight by 5 lb next session.",
-        loadText: "185 lb × 5"
+        previousLoad: "180 lb × 5",
+        sessions: (0..<5).map { index in
+            SetAnalysis.Session(
+                id: "s\(index)",
+                date: start.addingTimeInterval(Double(index) * 86_400 * 7),
+                estimatedMax: 200 + Double(index) * 8
+            )
+        },
+        unitLabel: "lb"
     ))
     .padding()
     .background(AppPalette.canvas)

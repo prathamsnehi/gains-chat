@@ -2,8 +2,9 @@ import Foundation
 import GainsCore
 
 enum SetAnalysisBuilder {
-    /// Earlier top sets kept for the trend sentence. The mark itself uses only the latest one.
-    private static let sessionWindow = 8
+    /// Sessions drawn on the outline, including the set just logged.
+    private static let sessionCount = 5
+    private static let usualBand = 0.04
 
     static func make(
         set: LiftRecord,
@@ -11,88 +12,48 @@ enum SetAnalysisBuilder {
         unit: WeightUnit,
         formula: MaxFormula
     ) -> SetAnalysis {
-        let loadText = "\(set.weightText(in: unit)) × \(set.reps.formatted())"
-        let estimates = sessionEstimates(before: set, history: history, unit: unit, formula: formula)
-        let name = set.exerciseName.lowercased()
-        let trend = trendSentence(estimates: estimates)
-        guard let current = set.estimate(unit: unit, formula: formula),
-              let usual = estimates.last, usual > 0 else {
-            let hasHistory = !estimates.isEmpty
-            return SetAnalysis(
-                score: 75,
-                title: "In range",
-                explanation: hasHistory
-                    ? "This set could not be placed against your last session for \(name)."
-                    : "One set so far. Log another session of \(name) to place it against your last one.",
-                position: 0.5,
-                tone: .inside,
-                trend: trend,
-                recommendation: hasHistory
-                    ? "Keep the same weight next session."
-                    : "Log another session before changing the weight.",
-                loadText: loadText
-            )
+        let earlier = earlierSets(before: set, history: history)
+        let plotted = Array(earlier.suffix(sessionCount - 1)) + [set]
+        let sessions = plotted.compactMap { record -> SetAnalysis.Session? in
+            guard let estimatedMax = record.estimate(unit: unit, formula: formula) else { return nil }
+            return SetAnalysis.Session(id: record.id, date: record.performedAt, estimatedMax: estimatedMax)
         }
-
-        let ratio = current / usual
-        let raw = (75 + (ratio - 1) * 250).rounded()
-        let score = Int(min(100, max(0, raw)))
-        let position = min(1, max(0, (ratio - (1 - SetAnalysis.halfWindow)) / (SetAnalysis.halfWindow * 2)))
-        let tone: SetAnalysis.Tone
-        let title: String
-        let placement: String
-        if ratio >= 1 + SetAnalysis.usualBand {
-            tone = .above
-            title = "Above usual"
-            placement = "above"
-        } else if ratio <= 1 - SetAnalysis.usualBand {
-            tone = .under
-            title = "Under usual"
-            placement = "under"
-        } else {
-            tone = .inside
-            title = "In range"
-            placement = "inside"
-        }
+        let previous = earlier.last
         return SetAnalysis(
-            score: score,
-            title: title,
-            explanation: explanation(placement: placement, exerciseName: name),
-            position: position,
-            tone: tone,
-            trend: trend,
-            recommendation: recommendation(tone: tone, unit: unit),
-            loadText: loadText
+            trend: trendSentence(estimates: sessions.map(\.estimatedMax)),
+            recommendation: recommendation(set: set, previous: previous, unit: unit, formula: formula),
+            previousLoad: previous.map { "\($0.weightText(in: unit)) × \($0.reps.formatted())" },
+            sessions: sessions,
+            unitLabel: unit.label
         )
     }
 
-    /// Raise only after a set clears the last session. Matching or missing it keeps the same weight.
-    private static func recommendation(tone: SetAnalysis.Tone, unit: WeightUnit) -> String {
-        switch tone {
-        case .above:
-            let step = unit == .kg ? 2.5 : 5.0
-            let amount = step.formatted(.number.precision(.fractionLength(0...1)))
-            return "Raise the weight by \(amount) \(unit.label) next session."
-        case .inside, .under:
+    /// Raise only after a set clears the previous session by more than the usual band.
+    private static func recommendation(
+        set: LiftRecord,
+        previous: LiftRecord?,
+        unit: WeightUnit,
+        formula: MaxFormula
+    ) -> String {
+        guard let previous,
+              let current = set.estimate(unit: unit, formula: formula),
+              let usual = previous.estimate(unit: unit, formula: formula),
+              usual > 0 else {
+            return previous == nil
+                ? "Log another session before changing the weight."
+                : "Keep the same weight next session."
+        }
+        guard current / usual >= 1 + usualBand else {
             return "Keep the same weight next session."
         }
-    }
-
-    private static func explanation(placement: String, exerciseName: String) -> String {
-        switch placement {
-        case "above":
-            return "This set is above your last session for \(exerciseName)."
-        case "under":
-            return "This set is under your last session for \(exerciseName)."
-        default:
-            return "This set matches your last session for \(exerciseName)."
-        }
+        let step = unit == .kg ? 2.5 : 5.0
+        let amount = step.formatted(.number.precision(.fractionLength(0...1)))
+        return "Raise the weight by \(amount) \(unit.label) next session."
     }
 
     private static func trendSentence(estimates: [Double]) -> String {
         guard estimates.count >= 2, let start = estimates.first, start > 0 else {
-            if estimates.isEmpty { return "No earlier session to compare yet." }
-            return "Compared with your last session."
+            return "No earlier session to compare yet."
         }
         let change = estimates[estimates.count - 1] - start
         let sessions = estimates.count
@@ -105,20 +66,13 @@ enum SetAnalysisBuilder {
         return "Your last \(sessions) sessions are holding level."
     }
 
-    /// Each earlier top set is a session. The last one is the comparison, including a set logged earlier the same day.
-    private static func sessionEstimates(
-        before set: LiftRecord,
-        history: [LiftRecord],
-        unit: WeightUnit,
-        formula: MaxFormula
-    ) -> [Double] {
-        let earlier = history
+    private static func earlierSets(before set: LiftRecord, history: [LiftRecord]) -> [LiftRecord] {
+        history
             .filter { candidate in
                 candidate.id != set.id
                     && candidate.exerciseID == set.exerciseID
                     && candidate.performedAt < set.performedAt
             }
             .sorted { $0.performedAt < $1.performedAt }
-        return earlier.suffix(sessionWindow).compactMap { $0.estimate(unit: unit, formula: formula) }
     }
 }
