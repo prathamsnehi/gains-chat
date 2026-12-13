@@ -9,6 +9,7 @@ struct LoggedSetCard: View {
     var busy: Bool
     var edit: () -> Void
     var undo: () -> Void
+    var onRevealFinished: @MainActor () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.self) private var environment
@@ -79,17 +80,26 @@ struct LoggedSetCard: View {
     @MainActor
     private func playReveal(in size: CGSize) async {
         snapshot = nil
-        guard !Task.isCancelled, size.width > 0, size.height > 0,
-              chat.consumeReveal(messageID), !reduceMotion else { return }
+        guard !Task.isCancelled, size.width > 0, size.height > 0 else { return }
+        let plays = chat.consumeReveal(messageID) && !reduceMotion
+        guard plays else {
+            if !Task.isCancelled { onRevealFinished() }
+            return
+        }
         let content = logLine
             .frame(width: size.width, height: size.height)
             .environment(\.self, environment)
         let renderer = ImageRenderer(content: content)
         renderer.scale = environment.displayScale
-        guard let image = renderer.uiImage else { return }
+        guard let image = renderer.uiImage else {
+            if !Task.isCancelled { onRevealFinished() }
+            return
+        }
         snapshot = image
         try? await Task.sleep(for: .seconds(AsciiPulseStyle.loggedSetDuration))
         if snapshot === image { snapshot = nil }
+        // The pulse above is unchanged. Analysis appears only after it ends.
+        if !Task.isCancelled { onRevealFinished() }
     }
 
     private var lastTimeLine: String? {

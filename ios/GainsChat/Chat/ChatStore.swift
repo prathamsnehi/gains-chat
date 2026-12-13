@@ -5,7 +5,9 @@ import GainsCore
 final class ChatStore: ObservableObject {
     @Published private(set) var messages: [ChatMessage]
     @Published private(set) var activity: String?
+    @Published private(set) var analysisScrollToken = 0
     private var freshRecordIDs: Set<String> = []
+    private var pendingAnalysisIDs: Set<String> = []
     @Published var consent: Bool {
         didSet { training.defaults.set(consent, forKey: "onlineAssistant") }
     }
@@ -55,7 +57,10 @@ final class ChatStore: ObservableObject {
     @discardableResult
     private func append(_ role: ChatMessage.Role, _ text: String, _ attachment: ChatMessage.Attachment? = nil, operation: String? = nil, pulse: Bool = false) -> String {
         let message = ChatMessage(id: UUID().uuidString, role: role, text: text, createdAt: .now, attachment: attachment, operationTurn: operation)
-        if pulse { freshRecordIDs.insert(message.id) }
+        if pulse {
+            freshRecordIDs.insert(message.id)
+            pendingAnalysisIDs.insert(message.id)
+        }
         messages.append(message)
         persist(message)
         return message.id
@@ -63,6 +68,18 @@ final class ChatStore: ObservableObject {
 
     func consumeReveal(_ id: String) -> Bool {
         freshRecordIDs.remove(id) != nil
+    }
+
+    func analysisIsPending(_ id: String) -> Bool {
+        pendingAnalysisIDs.contains(id)
+    }
+
+    func settleAnalysis(_ id: String) {
+        pendingAnalysisIDs.remove(id)
+    }
+
+    func noteAnalysisVisible() {
+        analysisScrollToken += 1
     }
 
     private func persist(_ message: ChatMessage) {

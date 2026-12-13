@@ -11,10 +11,12 @@
         D10000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = GainsChatTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
         D20000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = GainsChatUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
         D10000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatTests/WorkoutFlowTests.swift; sourceTree = SOURCE_ROOT; };
+        F20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatTests/SetAnalysisTests.swift; sourceTree = SOURCE_ROOT; };
         D20000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatUITests/WorkoutNavigationTests.swift; sourceTree = SOURCE_ROOT; };
         D10000000000000000000004 = {isa = PBXBuildFile; fileRef = D10000000000000000000003; };
+        F20000000000000000000002 = {isa = PBXBuildFile; fileRef = F20000000000000000000001; };
         D20000000000000000000004 = {isa = PBXBuildFile; fileRef = D20000000000000000000003; };
-        D10000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D10000000000000000000004,); runOnlyForDeploymentPostprocessing = 0; };
+        D10000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D10000000000000000000004, F20000000000000000000002,); runOnlyForDeploymentPostprocessing = 0; };
         D20000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D20000000000000000000004,); runOnlyForDeploymentPostprocessing = 0; };
         D10000000000000000000007 = {isa = PBXTargetDependency; target = A10000000000000000000042; targetProxy = D10000000000000000000008; };
         D20000000000000000000007 = {isa = PBXTargetDependency; target = A10000000000000000000042; targetProxy = D20000000000000000000008; };
@@ -47,6 +49,14 @@
 		C10000000000000000000006 /* AsciiPulseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000005 /* AsciiPulseView.swift */; };
 		C10000000000000000000008 /* AsciiPulseStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000007 /* AsciiPulseStyle.swift */; };
 		C1000000000000000000000A /* LoggedSetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000009 /* LoggedSetCard.swift */; };
+		F10000000000000000000011 /* SetAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* SetAnalysis.swift */; };
+		F10000000000000000000012 /* SetAnalysisBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* SetAnalysisBuilder.swift */; };
+		F10000000000000000000013 /* SetAnalysisMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* SetAnalysisMark.swift */; };
+		F10000000000000000000014 /* UsualRangeBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* UsualRangeBar.swift */; };
+		F10000000000000000000015 /* AnalysisLastSetLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* AnalysisLastSetLine.swift */; };
+		F10000000000000000000016 /* SetAnalysisBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* SetAnalysisBoard.swift */; };
+		F10000000000000000000017 /* SetAnalysisCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* SetAnalysisCard.swift */; };
+		F10000000000000000000018 /* LoggedSetBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* LoggedSetBlock.swift */; };
 		A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* CoreMLIntentScorer.swift */; };
 		A10000000000000000000026 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* EmptyStateView.swift */; };
 		A10000000000000000000027 /* GainsChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* GainsChatApp.swift */; };
@@ -94,6 +104,14 @@
 		C10000000000000000000005 /* AsciiPulseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsciiPulseView.swift; sourceTree = "<group>"; };
 		C10000000000000000000007 /* AsciiPulseStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsciiPulseStyle.swift; sourceTree = "<group>"; };
 		C10000000000000000000009 /* LoggedSetCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoggedSetCard.swift; sourceTree = "<group>"; };
+		F10000000000000000000001 /* SetAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysis.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* SetAnalysisBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysisBuilder.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* SetAnalysisMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysisMark.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* UsualRangeBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsualRangeBar.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* AnalysisLastSetLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisLastSetLine.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* SetAnalysisBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysisBoard.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* SetAnalysisCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysisCard.swift; sourceTree = "<group>"; };
+		F10000000000000000000008 /* LoggedSetBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoggedSetBlock.swift; sourceTree = "<group>"; };
 		A1000000000000000000000A /* CoreMLIntentScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLIntentScorer.swift; sourceTree = "<group>"; };
 		A1000000000000000000000B /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		A1000000000000000000000C /* GainsChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatApp.swift; sourceTree = "<group>"; };
@@ -170,6 +188,14 @@
 				C10000000000000000000005 /* AsciiPulseView.swift */,
 				C10000000000000000000007 /* AsciiPulseStyle.swift */,
 				C10000000000000000000009 /* LoggedSetCard.swift */,
+				F10000000000000000000008 /* LoggedSetBlock.swift */,
+				F10000000000000000000005 /* AnalysisLastSetLine.swift */,
+				F10000000000000000000001 /* SetAnalysis.swift */,
+				F10000000000000000000006 /* SetAnalysisBoard.swift */,
+				F10000000000000000000002 /* SetAnalysisBuilder.swift */,
+				F10000000000000000000007 /* SetAnalysisCard.swift */,
+				F10000000000000000000003 /* SetAnalysisMark.swift */,
+				F10000000000000000000004 /* UsualRangeBar.swift */,
 				A10000000000000000000012 /* LogConfirmation.swift */,
 			);
 			path = Chat;
@@ -269,6 +295,7 @@
 				A1000000000000000000003E /* GainsChat */,
 				A10000000000000000000040 /* Products */,
                 D10000000000000000000003,
+                F20000000000000000000001,
                 D20000000000000000000003,
 			);
 			sourceTree = "<group>";
@@ -387,6 +414,14 @@
 				C10000000000000000000006 /* AsciiPulseView.swift in Sources */,
 				C10000000000000000000008 /* AsciiPulseStyle.swift in Sources */,
 				C1000000000000000000000A /* LoggedSetCard.swift in Sources */,
+				F10000000000000000000018 /* LoggedSetBlock.swift in Sources */,
+				F10000000000000000000015 /* AnalysisLastSetLine.swift in Sources */,
+				F10000000000000000000011 /* SetAnalysis.swift in Sources */,
+				F10000000000000000000016 /* SetAnalysisBoard.swift in Sources */,
+				F10000000000000000000012 /* SetAnalysisBuilder.swift in Sources */,
+				F10000000000000000000017 /* SetAnalysisCard.swift in Sources */,
+				F10000000000000000000013 /* SetAnalysisMark.swift in Sources */,
+				F10000000000000000000014 /* UsualRangeBar.swift in Sources */,
 				A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */,
 				A10000000000000000000026 /* EmptyStateView.swift in Sources */,
 				A10000000000000000000027 /* GainsChatApp.swift in Sources */,

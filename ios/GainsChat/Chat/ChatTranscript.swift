@@ -32,6 +32,7 @@ struct ChatTranscript: View {
                 }
                 .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                 .onChange(of: chat.messages.last) { _ in proxy.scrollTo("bottom", anchor: .bottom) }
+                .onChange(of: chat.analysisScrollToken) { _ in proxy.scrollTo("bottom", anchor: .bottom) }
                 .scrollDismissesKeyboard(.interactively)
             }
         }

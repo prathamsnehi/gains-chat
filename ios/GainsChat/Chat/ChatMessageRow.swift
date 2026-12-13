@@ -21,12 +21,13 @@ struct ChatMessageRow: View {
                 switch message.attachment {
                 case .record(let id, _):
                     if let set = training.lifts.first(where: { $0.id == id }) {
-                        LoggedSetCard(
-                            set: set,
+                        LoggedSetBlock(
                             messageID: message.id,
+                            set: set,
                             training: training,
                             chat: chat,
                             busy: chat.activity != nil,
+                            startsHidden: chat.analysisIsPending(message.id),
                             edit: { editing = set },
                             undo: { chat.undo(message) }
                         )
