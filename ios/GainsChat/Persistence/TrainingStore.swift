@@ -109,6 +109,12 @@ final class TrainingStore: ObservableObject {
         bodyweightSamples = persistence.loadBodyweightSamples()
     }
 
+    func importExercises(_ library: ImportedLibrary) throws -> (exercises: Int, lifts: Int) {
+        let added = try persistence.insertMissing(library)
+        reload()
+        return added
+    }
+
     func analysis(for set: LiftRecord) -> SetAnalysis {
         SetAnalysisBuilder.make(set: set, history: lifts, unit: unit, formula: formula)
     }

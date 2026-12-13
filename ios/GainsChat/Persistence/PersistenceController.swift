@@ -46,13 +46,39 @@ final class PersistenceController {
     var isOpen: Bool { didOpen }
 
     func loadLibrary() -> ImportedLibrary {
+        (try? fetchLibrary(requireComplete: false)) ?? ImportedLibrary(exercises: [], lifts: [])
+    }
+
+    func fetchLibrary(requireComplete: Bool = true) throws -> ImportedLibrary {
         let context = container.viewContext
-        let exercises = (try? context.fetch(NSFetchRequest<NSManagedObject>(entityName: "Exercise"))) ?? []
-        let lifts = (try? context.fetch(NSFetchRequest<NSManagedObject>(entityName: "Lift"))) ?? []
-        return ImportedLibrary(
+        let exercises = try context.fetch(NSFetchRequest<NSManagedObject>(entityName: "Exercise"))
+        let lifts = try context.fetch(NSFetchRequest<NSManagedObject>(entityName: "Lift"))
+        let library = ImportedLibrary(
             exercises: exercises.compactMap(Self.exercise),
             lifts: lifts.compactMap(Self.lift)
         )
+        if requireComplete && (!isOpen || library.exercises.count != exercises.count || library.lifts.count != lifts.count) {
+            throw StoreError.unreadableValue
+        }
+        return library
+    }
+
+    // The file has been validated. Recheck IDs at confirmation time, then save once.
+    func insertMissing(_ library: ImportedLibrary) throws -> (exercises: Int, lifts: Int) {
+        let current = try fetchLibrary()
+        let exerciseIDs = Set(current.exercises.map(\.id))
+        let liftIDs = Set(current.lifts.map(\.id))
+        let exercises = library.exercises.filter { !exerciseIDs.contains($0.id) }
+        let lifts = library.lifts.filter { !liftIDs.contains($0.id) }
+        let context = container.viewContext
+        for exercise in exercises {
+            write(exercise, to: NSEntityDescription.insertNewObject(forEntityName: "Exercise", into: context))
+        }
+        for lift in lifts {
+            write(lift, to: NSEntityDescription.insertNewObject(forEntityName: "Lift", into: context))
+        }
+        if context.hasChanges { try commit() }
+        return (exercises.count, lifts.count)
     }
 
     func loadMessages() -> [ChatMessage] {
@@ -69,6 +95,10 @@ final class PersistenceController {
     private func stage(exercise: KnownExercise) {
         let context = container.viewContext
         let object = existing("Exercise", id: exercise.id) ?? NSEntityDescription.insertNewObject(forEntityName: "Exercise", into: context)
+        write(exercise, to: object)
+    }
+
+    private func write(_ exercise: KnownExercise, to object: NSManagedObject) {
         object.setValue(exercise.id, forKey: "id")
         object.setValue(exercise.name, forKey: "name")
         object.setValue(exercise.aliases.joined(separator: "\n"), forKey: "aliases")
@@ -77,19 +107,15 @@ final class PersistenceController {
     }
 
     func save(lift: LiftRecord, exercise: KnownExercise? = nil) throws {
-        let load = LiftLoad.effective(weight: lift.weight, snapshot: lift.bodyweightSnapshot)
-        if let snapshot = lift.bodyweightSnapshot {
-            guard snapshot.isFinite, snapshot > 0, load.isFinite, load > 0, lift.reps.isFinite, lift.reps > 0, lift.reps <= 100 else {
-                throw StoreError.unreadableValue
-            }
-        } else {
-            guard lift.weight.isFinite, lift.weight > 0, lift.reps.isFinite, lift.reps > 0, lift.reps <= 100 else {
-                throw StoreError.unreadableValue
-            }
-        }
+        guard lift.hasValidLoadAndReps else { throw StoreError.unreadableValue }
         if let exercise { stage(exercise: exercise) }
         let context = container.viewContext
         let object = existing("Lift", id: lift.id) ?? NSEntityDescription.insertNewObject(forEntityName: "Lift", into: context)
+        write(lift, to: object)
+        try commit()
+    }
+
+    private func write(_ lift: LiftRecord, to object: NSManagedObject) {
         object.setValue(lift.id, forKey: "id")
         object.setValue(lift.exerciseID, forKey: "exerciseID")
         object.setValue(lift.exerciseName, forKey: "exerciseName")
@@ -98,7 +124,6 @@ final class PersistenceController {
         object.setValue(lift.unit.rawValue, forKey: "unit")
         object.setValue(lift.performedAt, forKey: "performedAt")
         object.setValue(lift.bodyweightSnapshot, forKey: "bodyweightSnapshot")
-        try commit()
     }
 
     func save(bodyweight: BodyweightReading, recordedAt: Date = .now) throws {

@@ -28,67 +28,23 @@ struct LogsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    NavigationLink {
-                        BodyweightLogView(training: training)
-                    } label: {
-                        bodyweightRow
-                    }
-                }
+            Group {
                 if training.exercises.isEmpty {
-                    Section {
-                        EmptyStateView(
-                            title: "Your exercise log",
-                            systemImage: "chart.xyaxis.line",
-                            message: "Log your first top set in Chat.",
-                            pulse: true
-                        ) {
-                            Button("Open Chat", action: openChat)
-                                .buttonStyle(.borderedProminent)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                    }
-                } else if trimmedQuery.isEmpty {
-                    let suggested = training.suggested
-                    if order == .recent, !suggested.isEmpty {
-                        Section("Suggested") { rows(suggested) }
-                        let suggestedIDs = Set(suggested.map(\.id))
-                        let remaining = ordered(training.exercises.filter { !suggestedIDs.contains($0.id) })
-                        if !remaining.isEmpty {
-                            Section("More Exercises") { rows(remaining) }
-                        }
-                    } else {
-                        Section(allSectionTitle) { rows(ordered(training.exercises)) }
+                    ExerciseEmptyState(
+                        title: "Your exercise log",
+                        message: "Log your first top set in Chat.",
+                        openChat: openChat
+                    ) {
+                        bodyweightLink
+                            .buttonStyle(.plain)
+                            .padding(.horizontal, AppMetrics.inset)
                     }
                 } else {
-                    let matches = training.exercises.filter { exercise in
-                        ([exercise.name] + exercise.aliases).contains { $0.localizedCaseInsensitiveContains(trimmedQuery) }
-                    }
-                    if matches.isEmpty {
-                        Section {
-                            EmptyStateView(
-                                title: "No Matching Exercises",
-                                systemImage: "magnifyingglass",
-                                message: "No exercises matching “\(trimmedQuery)”."
-                            ) {
-                                Button("Clear search") { query = "" }
-                                    .buttonStyle(.bordered)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                        }
-                    } else {
-                        Section(allSectionTitle) { rows(ordered(matches)) }
-                    }
+                    exerciseList
                 }
             }
-            .scrollContentBackground(.hidden)
             .background(AppPalette.canvas)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
+            .modifier(ExerciseSearch(query: $query))
             .navigationTitle("Log")
             .toolbar { SidebarButton(action: openSidebar) }
             .toolbar {
@@ -115,6 +71,68 @@ struct LogsView: View {
                     .toolbar { SidebarButton(action: openSidebar) }
             }
         }
+    }
+
+    private var bodyweightLink: some View {
+        NavigationLink {
+            BodyweightLogView(training: training)
+        } label: {
+            if training.exercises.isEmpty {
+                HStack {
+                    bodyweightRow
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .padding(AppMetrics.inset)
+                .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppMetrics.rowRadius))
+                .contentShape(Rectangle())
+            } else {
+                bodyweightRow
+            }
+        }
+    }
+
+    private var exerciseList: some View {
+        List {
+            Section { bodyweightLink }
+            if trimmedQuery.isEmpty {
+                let suggested = training.suggested
+                if order == .recent, !suggested.isEmpty {
+                    Section("Suggested") { rows(suggested) }
+                    let suggestedIDs = Set(suggested.map(\.id))
+                    let remaining = ordered(training.exercises.filter { !suggestedIDs.contains($0.id) })
+                    if !remaining.isEmpty {
+                        Section("More Exercises") { rows(remaining) }
+                    }
+                } else {
+                    Section(allSectionTitle) { rows(ordered(training.exercises)) }
+                }
+            } else {
+                let matches = training.exercises.filter { exercise in
+                    ([exercise.name] + exercise.aliases).contains { $0.localizedCaseInsensitiveContains(trimmedQuery) }
+                }
+                if matches.isEmpty {
+                    Section {
+                        EmptyStateView(
+                            title: "No Matching Exercises",
+                            systemImage: "magnifyingglass",
+                            message: "No exercises matching “\(trimmedQuery)”."
+                        ) {
+                            Button("Clear search") { query = "" }
+                                .buttonStyle(.bordered)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
+                } else {
+                    Section(allSectionTitle) { rows(ordered(matches)) }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
     }
 
     private var trimmedQuery: String {

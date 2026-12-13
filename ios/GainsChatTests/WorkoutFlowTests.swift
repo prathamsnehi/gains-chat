@@ -123,6 +123,31 @@ final class WorkoutFlowTests: XCTestCase {
         XCTAssertEqual(training.history(id).last?.bodyweightSnapshot, 80)
     }
 
+    func testExerciseImportRepairsMissingExerciseAndPreservesEditsOnRetry() throws {
+        let store = library()
+        let exercise = KnownExercise(id: "builtin:row", name: "Row", aliases: ["bb row"])
+        let lift = LiftRecord(id: "first", exerciseID: exercise.id, exerciseName: exercise.name,
+                              weight: 45, reps: 8, unit: .kg, performedAt: .now)
+        var edited = lift
+        edited.weight = 50
+        try store.persistence.save(lift: edited)
+        var second = lift
+        second.id = "second"
+        second.performedAt = lift.performedAt.addingTimeInterval(3600)
+        let backup = ImportedLibrary(exercises: [exercise], lifts: [lift, second])
+        let data = try ExerciseBackup.encode(backup, appVersion: "3.0.0", buildNumber: "1")
+        let decoded = try ExerciseBackup.decode(data)
+
+        let added = try store.importExercises(decoded)
+        XCTAssertEqual(added.exercises, 1)
+        XCTAssertEqual(added.lifts, 1)
+        XCTAssertEqual(store.trends(matching: "bb row").count, 1)
+        let repeated = try store.importExercises(decoded)
+        XCTAssertEqual(repeated.exercises, 0)
+        XCTAssertEqual(repeated.lifts, 0)
+        XCTAssertEqual(store.history(exercise.id).map(\.weight), [45, 50])
+    }
+
     func testProgressUsesRecordedLiftsAndMatchesTheDetailChart() throws {
         let training = library()
         let now = Date.now

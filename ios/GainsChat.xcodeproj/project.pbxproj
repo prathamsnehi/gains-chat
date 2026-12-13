@@ -55,6 +55,8 @@
 		F10000000000000000000016 /* SetAnalysisBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* SetAnalysisBoard.swift */; };
 		A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* CoreMLIntentScorer.swift */; };
 		A10000000000000000000026 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* EmptyStateView.swift */; };
+		AC46B7259A5D4485A7349A11 /* ExerciseSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC46B7259A5D4485A7349A01 /* ExerciseSearch.swift */; };
+		AC46B7259A5D4485A7349A10 /* ExerciseEmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC46B7259A5D4485A7349A00 /* ExerciseEmptyState.swift */; };
 		A10000000000000000000027 /* GainsChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* GainsChatApp.swift */; };
 		A10000000000000000000085 /* ChartRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000084 /* ChartRange.swift */; };
 		B78BB5B6C96B4392BB09772A /* WorkoutDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD85B210AB184233A3D08FB9 /* WorkoutDay.swift */; };
@@ -67,6 +69,8 @@
 		A10000000000000000000093 /* ExerciseRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000092 /* ExerciseRoute.swift */; };
 		A10000000000000000000095 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000094 /* SettingsView.swift */; };
 		63DC21BBBB314B0F8B2F5DA7 /* ExerciseSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A47D776F24E319970C380 /* ExerciseSettingsView.swift */; };
+		BD30A645C9D74A77AA103A11 /* ExerciseDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD30A645C9D74A77AA103A01 /* ExerciseDocument.swift */; };
+		BD30A645C9D74A77AA103A10 /* ExerciseDataButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD30A645C9D74A77AA103A00 /* ExerciseDataButtons.swift */; };
 		A10000000000000000000099 /* SettingsExerciseRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000098 /* SettingsExerciseRow.swift */; };
 		A1000000000000000000002A /* LegacyCloudReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* LegacyCloudReader.swift */; };
 		A1000000000000000000002B /* LiftEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* LiftEditorSheet.swift */; };
@@ -120,6 +124,8 @@
 		F10000000000000000000006 /* SetAnalysisBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysisBoard.swift; sourceTree = "<group>"; };
 		A1000000000000000000000A /* CoreMLIntentScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLIntentScorer.swift; sourceTree = "<group>"; };
 		A1000000000000000000000B /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		AC46B7259A5D4485A7349A01 /* ExerciseSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSearch.swift; sourceTree = "<group>"; };
+		AC46B7259A5D4485A7349A00 /* ExerciseEmptyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseEmptyState.swift; sourceTree = "<group>"; };
 		A1000000000000000000000C /* GainsChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatApp.swift; sourceTree = "<group>"; };
 		A1000000000000000000000F /* LegacyCloudReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyCloudReader.swift; sourceTree = "<group>"; };
 		A10000000000000000000010 /* LiftEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftEditorSheet.swift; sourceTree = "<group>"; };
@@ -159,6 +165,8 @@
 		A10000000000000000000092 /* ExerciseRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseRoute.swift; sourceTree = "<group>"; };
 		A10000000000000000000094 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		D11A47D776F24E319970C380 /* ExerciseSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSettingsView.swift; sourceTree = "<group>"; };
+		BD30A645C9D74A77AA103A01 /* ExerciseDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDocument.swift; sourceTree = "<group>"; };
+		BD30A645C9D74A77AA103A00 /* ExerciseDataButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDataButtons.swift; sourceTree = "<group>"; };
 		A10000000000000000000098 /* SettingsExerciseRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsExerciseRow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -183,6 +191,8 @@
 				A10000000000000000000080 /* AppPalette.swift */,
 				A10000000000000000000003 /* AppSection.swift */,
 				A1000000000000000000000B /* EmptyStateView.swift */,
+				AC46B7259A5D4485A7349A01 /* ExerciseSearch.swift */,
+				AC46B7259A5D4485A7349A00 /* ExerciseEmptyState.swift */,
 				A1000000000000000000000C /* GainsChatApp.swift */,
 				A10000000000000000000016 /* RootNavigationView.swift */,
 				DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */,
@@ -265,6 +275,8 @@
 			isa = PBXGroup;
 			children = (
 				D11A47D776F24E319970C380 /* ExerciseSettingsView.swift */,
+				BD30A645C9D74A77AA103A01 /* ExerciseDocument.swift */,
+				BD30A645C9D74A77AA103A00 /* ExerciseDataButtons.swift */,
 				E10000000000000000000009 /* ExerciseDetailSheet.swift */,
 				A10000000000000000000098 /* SettingsExerciseRow.swift */,
 				A10000000000000000000094 /* SettingsView.swift */,
@@ -450,6 +462,8 @@
 				F10000000000000000000013 /* SessionOutlineChart.swift in Sources */,
 				A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */,
 				A10000000000000000000026 /* EmptyStateView.swift in Sources */,
+				AC46B7259A5D4485A7349A11 /* ExerciseSearch.swift in Sources */,
+				AC46B7259A5D4485A7349A10 /* ExerciseEmptyState.swift in Sources */,
 				A10000000000000000000027 /* GainsChatApp.swift in Sources */,
 				A10000000000000000000081 /* AppPalette.swift in Sources */,
 				A10000000000000000000083 /* ChatTranscript.swift in Sources */,
@@ -475,6 +489,8 @@
 				19E1320112E04D49980D2C7F /* ExerciseTrend.swift in Sources */,
 				A10000000000000000000095 /* SettingsView.swift in Sources */,
 				63DC21BBBB314B0F8B2F5DA7 /* ExerciseSettingsView.swift in Sources */,
+				BD30A645C9D74A77AA103A11 /* ExerciseDocument.swift in Sources */,
+				BD30A645C9D74A77AA103A10 /* ExerciseDataButtons.swift in Sources */,
 				A10000000000000000000099 /* SettingsExerciseRow.swift in Sources */,
 				A10000000000000000000031 /* RootNavigationView.swift in Sources */,
 				8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */,

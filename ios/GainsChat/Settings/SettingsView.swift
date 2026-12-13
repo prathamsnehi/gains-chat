@@ -66,6 +66,9 @@ struct SettingsView: View {
                 }
 
                 Section("Data") {
+                    ExerciseDataButtons(training: training)
+                        .disabled(isDeleting)
+
                     Button(role: .destructive) {
                         confirmingDelete = true
                     } label: {

@@ -1,4 +1,4 @@
-public struct KnownExercise: Equatable, Identifiable, Sendable {
+public struct KnownExercise: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var aliases: [String]

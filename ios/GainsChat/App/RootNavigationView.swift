@@ -71,7 +71,7 @@ struct RootNavigationView: View {
             LogsView(training: training, openChat: { select(.chat) }, ask: askAboutLift,
                      openProgress: openProgress, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .logs))
-            ProgressOverview(training: training, path: $progressPath, openSidebar: openSidebar)
+            ProgressOverview(training: training, path: $progressPath, openChat: { select(.chat) }, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .progress))
             SettingsView(training: training, chat: chat, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .settings))
@@ -97,7 +97,11 @@ struct RootNavigationView: View {
                     .allowsHitTesting(false)
             }
         }
-        .shadow(color: .black.opacity(0.22 * Double(progress)), radius: 22, x: -sidebarDirection * 8, y: 0)
+        .shadow(
+            color: colorScheme == .dark ? .black.opacity(0.22 * Double(progress)) : .clear,
+            radius: 22,
+            x: -sidebarDirection * 8
+        )
     }
 
     private var sidebar: some View {
