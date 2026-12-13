@@ -76,8 +76,8 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
             ),
             tint: SIMD4(tint.x, tint.y, tint.z, reduceMotion ? 1 : 0),
             // Convert the card's point-space geometry to drawable pixels.
-            card: SIMD4(Float(drawableSize.width / max(bounds.width, 1)),
-                        Float(AppMetrics.cardRadius), Float(AsciiPulseStyle.loggedSetDuration), 0)
+            card: SIMD2(Float(drawableSize.width / max(bounds.width, 1)),
+                        Float(AsciiPulseStyle.loggedSetDuration))
         )
         guard let texture = contentTexture ?? clearTexture else {
             encoder.endEncoding()
@@ -174,5 +174,5 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
 private struct PulseUniforms {
     var metrics: SIMD4<Float>
     var tint: SIMD4<Float>
-    var card: SIMD4<Float>
+    var card: SIMD2<Float>
 }

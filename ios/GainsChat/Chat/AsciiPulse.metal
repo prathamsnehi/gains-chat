@@ -4,7 +4,7 @@ using namespace metal;
 struct PulseUniforms {
     float4 metrics; // xy resolution, z time, w style (0 reveal, 2 ambient, 3 logged set)
     float4 tint;    // rgb primary color, w reduce motion
-    float4 card;    // display scale, corner radius in points, logged-set duration, unused
+    float2 card;    // display scale, logged-set duration
 };
 
 struct PulseVaryings {
@@ -58,7 +58,7 @@ static float4 logged_set_pulse(float2 pixel, constant PulseUniforms &uniforms,
     float2 size = uniforms.metrics.xy;
     float2 uv = pixel / size;
     float time = uniforms.metrics.z;
-    float finish = uniforms.card.z;
+    float finish = uniforms.card.y;
     float4 original = content.sample(imageSampler, uv);
     if (time >= finish || original.a < 0.001) { return float4(0.0); }
 
@@ -84,18 +84,7 @@ static float4 logged_set_pulse(float2 pixel, constant PulseUniforms &uniforms,
     float wave = gaussian(distanceToFront, 0.20) * waveOn;
     float crest = gaussian(distanceToFront, 0.061) * waveOn;
 
-    // After the interior clears, small unequal clusters cling to the rounded rim.
-    float corner = min(uniforms.card.y * scale, 0.5 * min(size.x, size.y));
-    float2 cornerOffset = abs(center - size * 0.5) - (size * 0.5 - corner);
-    float inset = corner - length(max(cornerOffset, 0.0))
-                         - min(max(cornerOffset.x, cornerOffset.y), 0.0);
-    float edgePhase = sin(9.0 * gridUV.x + 5.0 * gridUV.y);
-    float breakup = 0.5 + 0.5 * sin(13.0 * gridUV.y - 8.0 * gridUV.x + edgePhase);
-    float tail = smoothstep(0.79, 1.04, time) *
-                 (1.0 - smoothstep(1.29 + 0.20 * breakup, finish, time));
-    float thickness = mix(0.007, 0.10, 1.0 - smoothstep(1.0, 1.85, time));
-    float rim = exp(-max(inset - 0.65 * pitch, 0.0) / max(pitch * 0.36, size.y * thickness * (0.3 + breakup)));
-    float density = max(max(0.51 * foot * charge, wave), rim * tail);
+    float density = max(0.51 * foot * charge, wave);
     float ink = square * smoothstep(threshold - 0.025, threshold + 0.025, density)
                        * smoothstep(0.0, 0.065, density);
 
@@ -103,18 +92,22 @@ static float4 logged_set_pulse(float2 pixel, constant PulseUniforms &uniforms,
     // Sample continuously for type and at cell centers for the dithered imprint.
     float localWave = gaussian(length((uv - origin) * axes) - radius, 0.18) * waveOn;
     float pull = smoothstep(0.05, 0.34, time) * (1.0 - smoothstep(0.50, 0.74, time));
-    float settle = smoothstep(0.78, 0.93, time) * (1.0 - smoothstep(0.95, 1.40, time));
+    // Let the text glide home after the blue wave clears, before revealing the live card.
+    float waveFade = 1.0 - smoothstep(0.90, 1.0, time);
+    float returnEnd = finish - 0.10;
+    float displacement = 1.0 - smoothstep(0.90, returnEnd, time);
+    float spread = smoothstep(0.78, 0.90, time);
     float2 direction = normalize((uv - origin) * axes);
-    float2 drift = (direction * (0.060 * localWave + 0.030 * settle) - float2(0.0, 0.031 * pull)) * size.y / size;
-    float pixelation = max(charge * foot, wave * 0.84);
+    float2 drift = (direction * (0.060 * localWave + 0.030 * spread) - float2(0.0, 0.031 * pull))
+                   * displacement * size.y / size;
+    float pixelation = max(charge * foot, wave * 0.84) * waveFade;
     float2 sampleUV = mix(uv, gridUV, pixelation) + drift;
     float3 base = content.sample(imageSampler, sampleUV).rgb;
     float light = dot(original.rgb, float3(0.2126, 0.7152, 0.0722));
     float highlight = crest * mix(0.30, 0.08, smoothstep(0.52, 0.90, light));
     float3 pigment = mix(uniforms.tint.rgb, float3(1.0), highlight);
-    float3 rgb = mix(base, pigment, ink * (0.75 + 0.23 * crest));
-    // Let the live view take over under the thinning edge dots.
-    float opacity = max(ink, 1.0 - smoothstep(1.16, 1.40, time));
+    float3 rgb = mix(base, pigment, ink * waveFade * (0.75 + 0.23 * crest));
+    float opacity = 1.0 - smoothstep(returnEnd, finish, time);
     return float4(rgb, opacity * original.a);
 }
 
