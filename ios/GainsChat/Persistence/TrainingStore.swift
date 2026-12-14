@@ -1,4 +1,6 @@
 import CloudKit
+import Combine
+import CoreData
 import Foundation
 import GainsCore
 
@@ -87,6 +89,7 @@ final class TrainingStore: ObservableObject {
         return ChartPoint(id: set.id, performedAt: set.performedAt, estimatedOneRepMax: value, unit: unit)
     }
 
+    private var remoteChanges: AnyCancellable?
     let persistence: PersistenceController
     let defaults: UserDefaults
 
@@ -97,14 +100,24 @@ final class TrainingStore: ObservableObject {
         formula = MaxFormula(rawValue: defaults.string(forKey: "maxFormula") ?? "") ?? .epley
         visits = defaults.dictionary(forKey: "exerciseVisits") as? [String: Double] ?? [:]
         reload()
-        if !persistence.localOnly { importLegacyIfNeeded() }
+        if !persistence.localOnly {
+            importLegacyIfNeeded()
+            remoteChanges = NotificationCenter.default.publisher(for: NSPersistentCloudKitContainer.eventChangedNotification,
+                                                                 object: persistence.container)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] note in
+                    guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                        as? NSPersistentCloudKitContainer.Event, event.type == .import, event.succeeded else { return }
+                    self?.reload()
+                }
+        }
         Task { await refreshSyncStatus() }
     }
 
     func reload() {
         let library = persistence.loadLibrary()
         exercises = library.exercises.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        lifts = library.lifts
+        lifts = newestFirst(library.lifts).reversed()
         bodyweight = persistence.loadBodyweight()
         bodyweightSamples = persistence.loadBodyweightSamples()
     }
@@ -149,6 +162,17 @@ final class TrainingStore: ObservableObject {
 
     func apply(_ command: LogCommand, operationID: String = UUID().uuidString, date: Date = .now) throws -> LiftRecord {
         if let saved = lifts.first(where: { $0.id == operationID }) { return saved }
+        let change = prepareLog(command, operationID: operationID, date: date)
+        guard case .log(let lift, let exercise, _) = change else { throw StoreError.unreadableValue }
+        try persistence.save(lift: lift, exercise: exercise)
+        exercises.removeAll { $0.id == exercise.id }
+        exercises.append(exercise)
+        exercises.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        lifts.append(lift)
+        return lift
+    }
+
+    func prepareLog(_ command: LogCommand, operationID: String, date: Date = .now) -> WorkoutChange {
         let exerciseID = command.exerciseID ?? UUID().uuidString
         let previous = exercises.first { $0.id == exerciseID }
         let exercise = KnownExercise(
@@ -167,15 +191,12 @@ final class TrainingStore: ObservableObject {
             performedAt: WorkoutDay.appending(date, after: lifts.lazy.map(\.performedAt)),
             bodyweightSnapshot: command.bodyweightSnapshot
         )
-        try persistence.save(lift: lift, exercise: exercise)
-        if exercises.contains(where: { $0.id == exerciseID }) {
-            exercises = exercises.map { $0.id == exerciseID ? exercise : $0 }
-        } else {
-            exercises.append(exercise)
-            exercises.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        }
-        lifts.append(lift)
-        return lift
+        return .log(lift, exercise: exercise, previous: previous)
+    }
+
+    func commit(_ change: WorkoutChange, undo: Bool = false) throws {
+        try persistence.commit(change, undo: undo)
+        reload()
     }
 
     func save(bodyweight reading: BodyweightReading, at date: Date = .now) throws {
@@ -288,13 +309,18 @@ final class TrainingStore: ObservableObject {
 
     @discardableResult
     func edit(_ lift: LiftRecord) throws -> LiftRecord {
+        let edited = prepareEdit(lift)
+        try update(edited)
+        return edited
+    }
+
+    func prepareEdit(_ lift: LiftRecord) -> LiftRecord {
         var edited = lift
         if let previous = lifts.first(where: { $0.id == lift.id }) {
             edited.performedAt = Calendar.current.isDate(previous.performedAt, inSameDayAs: lift.performedAt)
                 ? previous.performedAt
                 : WorkoutDay.appending(lift.performedAt, after: lifts.lazy.map(\.performedAt))
         }
-        try update(edited)
         return edited
     }
 

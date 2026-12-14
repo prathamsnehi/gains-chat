@@ -167,14 +167,35 @@ final class SetAnalysisTests: XCTestCase {
         XCTAssertNotNil(analysis.previousLoad)
     }
 
-    func testOnePulsePerCardWhenOffline() throws {
+    private func logFixtureSet(in chat: ChatStore, prompt: String) async throws {
+        chat.send(prompt)
+        for _ in 0..<500 where chat.activity != nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(chat.messages.last?.status, .committed)
+    }
+
+    private func withSetCalls(_ client: ChatClient, exerciseID: String, sets: [(Double, Double)]) -> ChatClient {
+        var client = client
+        var remaining = sets
+        client.fixture = { _ in
+            guard !remaining.isEmpty else { throw ChatClient.Failure.incomplete }
+            let (weight, reps) = remaining.removeFirst()
+            let values: ChatClient.Item = ["exercise_id": exerciseID, "weight": weight, "reps": reps, "unit": "lb"]
+            let args = String(decoding: try JSONSerialization.data(withJSONObject: values), as: UTF8.self)
+            return [["type": "function_call", "name": "log_set", "arguments": args, "call_id": "set-analysis"]]
+        }
+        return client
+    }
+
+    func testOnePulsePerCardWhenOffline() async throws {
         let training = TrainingStore(
             persistence: PersistenceController(inMemory: true),
             defaults: UserDefaults(suiteName: UUID().uuidString)!
         )
-        let chat = ChatStore(training: training, client: .offline())
-        chat.send("bp 155 5")
-        chat.send("bp 165 5")
+        try training.addExercise(name: "Barbell Bench Press", factorsBodyweight: false)
+        let exercise = try XCTUnwrap(training.exercises.first)
+        let chat = ChatStore(training: training, client: withSetCalls(.offline(), exerciseID: exercise.id, sets: [(155, 5), (165, 5)]))
+        try await logFixtureSet(in: chat, prompt: "bp 155 5")
+        try await logFixtureSet(in: chat, prompt: "bp 165 5")
         let id = try XCTUnwrap(chat.messages.last?.id)
         XCTAssertTrue(chat.consumeReveal(id))
         XCTAssertFalse(chat.consumeReveal(id))
@@ -188,11 +209,14 @@ final class SetAnalysisTests: XCTestCase {
         )
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SummaryResponse.self]
-        let client = ChatClient(endpoint: URL(string: "https://simulator.invalid/chat")!,
-                                token: { "token" }, session: URLSession(configuration: config))
+        try training.addExercise(name: "Barbell Bench Press", factorsBodyweight: false)
+        let exercise = try XCTUnwrap(training.exercises.first)
+        let transport = ChatClient(endpoint: URL(string: "https://simulator.invalid/chat")!,
+                                   token: { "token" }, session: URLSession(configuration: config))
+        let client = withSetCalls(transport, exerciseID: exercise.id, sets: [(155, 5), (155, 7)])
         let chat = ChatStore(training: training, client: client)
-        chat.send("bp 155 5")
-        chat.send("bp 155 7")
+        try await logFixtureSet(in: chat, prompt: "bp 155 5")
+        try await logFixtureSet(in: chat, prompt: "bp 155 7")
         XCTAssertEqual(training.lifts.count, 2)
         XCTAssertNil(chat.activity)
         for _ in 0..<100 where chat.messages.last?.insight == nil {

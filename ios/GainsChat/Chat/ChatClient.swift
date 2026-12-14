@@ -9,6 +9,8 @@ struct ChatClient {
     var session: URLSession = .shared
 
     #if DEBUG
+    var fixture: (([Item]) throws -> [Item])?
+
     static func offline() -> Self {
         Self(endpoint: URL(string: "https://simulator.invalid/chat")!,
              token: { throw URLError(.notConnectedToInternet) })
@@ -62,19 +64,34 @@ struct ChatClient {
         return words.joined(separator: " ")
     }
 
-    func stream(input: [Item], unit: String, event: (String, Item) throws -> Void) async throws -> [Item] {
-        let request = try await request(body: ["input": input, "displayUnit": unit, "localDate": WorkoutDay.string(.now)])
+    enum Failure: String, Error {
+        case oversized, malformed, incomplete, provider, loopLimit
+    }
+
+    func stream(input: [Item], unit: String, mode: WorkoutTool.Mode, event: (String, Item) throws -> Void) async throws -> [Item] {
+        #if DEBUG
+        if let fixture { return try fixture(input) }
+        #endif
+        guard try JSONSerialization.data(withJSONObject: input).count <= 300_000 else { throw Failure.oversized }
+        var request = try await request(body: ["input": input, "displayUnit": unit, "localDate": WorkoutDay.string(.now),
+                                               "toolVersion": 3, "mode": mode.rawValue])
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         let (bytes, response) = try await session.bytes(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        let status = (response as? HTTPURLResponse)?.statusCode
+        if let status, status == 429 || (500...599).contains(status) { throw Failure.provider }
+        guard status == 200 else { throw URLError(.badServerResponse) }
         for try await line in bytes.lines where line.hasPrefix("data:") {
             try Task.checkCancellation()
             let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-            guard payload != "[DONE]", let item = try JSONSerialization.jsonObject(with: Data(payload.utf8)) as? Item,
-                  let type = item["type"] as? String else { continue }
+            if payload == "[DONE]" { break }
+            guard let item = try? JSONSerialization.jsonObject(with: Data(payload.utf8)) as? Item,
+                  let type = item["type"] as? String else { throw Failure.malformed }
             try event(type, item)
             if type == "response.completed", let response = item["response"] as? Item,
                let output = response["output"] as? [Item] { return output }
-            if ["response.failed","error","response.incomplete"].contains(type) { throw URLError(.badServerResponse) }
+            if type == "response.completed" { throw Failure.malformed }
+            if type == "response.incomplete" { throw Failure.incomplete }
+            if type == "response.failed" || type == "error" { throw Failure.provider }
         }
         throw URLError(.networkConnectionLost)
     }

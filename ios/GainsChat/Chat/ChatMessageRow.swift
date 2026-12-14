@@ -28,18 +28,20 @@ struct ChatMessageRow: View {
             SentMessageBubble(text: message.text)
         } else {
             let busy = chat.activity != nil
+            let isRemovalPreview = message.attachment == .preview && message.action?.removesRecords() == true
             VStack(alignment: .leading, spacing: 10) {
-                if !isExerciseCompletion, !visibleText.isEmpty {
+                if !isExerciseCompletion, !isRemovalPreview, !visibleText.isEmpty {
                     formattedText(visibleText)
                         .lineSpacing(3)
                         .textSelection(.enabled)
                 }
                 switch message.attachment {
-                case .record(let id, _):
+                case .record(let id, let before):
                     if let set = training.lifts.first(where: { $0.id == id }) {
                         LoggedSetCard(
                             messageID: message.id,
                             set: set,
+                            isCorrection: before != nil,
                             analysis: training.analysis(for: set),
                             insight: message.insight,
                             chat: chat,
@@ -49,9 +51,17 @@ struct ChatMessageRow: View {
                             undo: { chat.undo(message) }
                         )
                     } else {
-                        Text("Top set removed").foregroundStyle(.secondary)
+                        Text("This set is no longer in your log.").foregroundStyle(.secondary)
                     }
-                case .deleted:
+                case .preview:
+                    if let action = message.action {
+                        ChangePreview(action: action, training: training,
+                                      active: isLatestTurn && !busy && chat.messages.last?.id == message.id,
+                                      removalPrompt: isRemovalPreview && !visibleText.isEmpty ? visibleText : nil) {
+                            chat.confirm(message.id, accept: $0)
+                        }
+                    }
+                case .deleted, .receipt:
                     compactPillButton("Undo", systemImage: "arrow.uturn.backward", disabled: busy) {
                         Haptics.impact(.light)
                         chat.undo(message)

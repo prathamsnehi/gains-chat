@@ -3,22 +3,16 @@ import Foundation
 public enum ShorthandParser {
     public static func parse(_ text: String, defaultUnit: WeightUnit = .lb) -> ParseResult {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return .notALog }
+        guard ChatIntent.classify(trimmed) == .shorthand else { return .notALog }
 
         let numbers = extractNumbers(trimmed)
         let exerciseTokens = exerciseTokens(in: trimmed)
         let phrase = ExercisePhraseBuilder.phrase(from: exerciseTokens)
 
-        if assign(numbers, defaultUnit: defaultUnit) == nil, isQuestion(trimmed) {
-            return .notALog
-        }
-
         guard let assignment = assign(numbers, defaultUnit: defaultUnit) else {
-            if phrase == nil, numbers.isEmpty {
-                return .notALog
-            }
-            if phrase == nil {
-                return .incomplete("Which exercise was that?")
+            if phrase == nil { return .incomplete("Which exercise was that?") }
+            if numbers.count == 2 {
+                return .incomplete("Check the weight and use a rep count above zero and up to 100.")
             }
             if numbers.count > 2 {
                 return .incomplete("Send one set at a time so I can log it.")
@@ -51,13 +45,6 @@ public enum ShorthandParser {
         return (phrase.canonicalName, phrase.shorthand, phrase.equipment, phrase.modifiers)
     }
 
-    private static func isQuestion(_ text: String) -> Bool {
-        if text.contains("?") { return true }
-        let first = text.lowercased().split(whereSeparator: { !$0.isLetter }).first.map(String.init) ?? ""
-        let openers: Set<String> = ["what", "how", "why", "when", "where", "who", "did", "should", "can", "could", "would", "is", "are", "do", "does"]
-        return openers.contains(first)
-    }
-
     private struct Assignment {
         var weight: Double
         var reps: Double
@@ -72,6 +59,12 @@ public enum ShorthandParser {
     private static func assign(_ numbers: [FoundNumber], defaultUnit: WeightUnit) -> Assignment? {
         let meaningful = numbers.filter { $0.marker != "set" }
         guard meaningful.count == 2 else { return nil }
+        // An explicit trailing unit belongs to the load in "bench 100 5 kg".
+        if meaningful[0].marker.isEmpty, isWeightMarker(meaningful[1].marker) {
+            let unit: WeightUnit = isKilogram(meaningful[1].marker) ? .kg : .lb
+            guard abs(meaningful[0].value) <= 2000, meaningful[1].value > 0, meaningful[1].value <= 100 else { return nil }
+            return Assignment(weight: meaningful[0].value, reps: meaningful[1].value, unit: unit)
+        }
         var weight: FoundNumber?
         var reps: FoundNumber?
         for number in meaningful {
@@ -89,7 +82,7 @@ public enum ShorthandParser {
         } else if let weight, reps == nil {
             reps = meaningful.first { $0.value != weight.value || $0.marker != weight.marker }
         }
-        guard let weight, let reps, weight.value.isFinite, abs(weight.value) <= 2000, reps.value > 0, reps.value <= 1000 else {
+        guard let weight, let reps, weight.value.isFinite, abs(weight.value) <= 2000, reps.value > 0, reps.value <= 100 else {
             return nil
         }
         let unit: WeightUnit = isKilogram(weight.marker) || meaningful.contains { isKilogram($0.marker) } ? .kg : (meaningful.contains { $0.marker == "lb" } ? .lb : defaultUnit)

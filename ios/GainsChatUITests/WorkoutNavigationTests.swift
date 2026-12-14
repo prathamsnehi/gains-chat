@@ -2,6 +2,34 @@ import XCTest
 
 final class WorkoutNavigationTests: XCTestCase {
     @MainActor
+    func testRelaunchShowsBottomOfLatestReply() {
+        let app = XCUIApplication()
+        let suffix = String((0..<6).map { _ in "abcdefghijk".randomElement()! })
+        let exercise = "row " + suffix
+        launch(app, sets: [100, 110, 120].map { (exercise, $0, 5) })
+
+        let draft = app.descendants(matching: .any)["chatDraft"].firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10))
+        for weight in [100, 110, 120] {
+            draft.tap()
+            draft.typeText("\(exercise) \(weight) 5")
+            app.buttons["Send"].tap()
+            XCTAssertTrue(loggedSet(in: app, exerciseSuffix: suffix, load: "\(weight) lb × 5").waitForExistence(timeout: 5))
+        }
+        XCTAssertTrue(app.staticTexts[exercise + " 120 5"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launch()
+
+        let reply = loggedSet(in: app, exerciseSuffix: suffix, load: "120 lb × 5")
+        XCTAssertTrue(reply.waitForExistence(timeout: 5))
+        XCTAssertTrue(reply.buttons["Undo"].isHittable)
+        let gap = draft.frame.minY - reply.frame.maxY
+        XCTAssertGreaterThanOrEqual(gap, 0, "The reply should end above the composer.")
+        XCTAssertLessThan(gap, 50, "A full transcript should open at its bottom edge.")
+    }
+
+    @MainActor
     func testShortTurnsStackUntilTheTranscriptFills() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]
@@ -15,7 +43,7 @@ final class WorkoutNavigationTests: XCTestCase {
         var stacked = false
         var lifted = false
         for index in 1...7 {
-            // Local clarification gives a consistently short reply without network access.
+            // The test agent returns a consistently short clarification.
             let prompt = "Squat 2 sets \(run) \(index)"
             draft.tap()
             draft.typeText(prompt)
@@ -48,12 +76,14 @@ final class WorkoutNavigationTests: XCTestCase {
     func testSidebarDragAndTapOutside() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]
+        app.launchEnvironment["GAINS_UI_TEST_STORE"] = "GainsChatUITest-\(UUID().uuidString)"
         app.launch()
 
         let menu = app.buttons["Open navigation"]
         let close = app.buttons["Close navigation"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         XCTAssertFalse(close.exists)
+        let menuCenterY = menu.frame.midY
 
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.48))
         let shortReveal = app.coordinate(withNormalizedOffset: CGVector(dx: 0.21, dy: 0.48))
@@ -65,10 +95,20 @@ final class WorkoutNavigationTests: XCTestCase {
         edge.press(forDuration: 0.05, thenDragTo: shortReveal, withVelocity: .slow, thenHoldForDuration: 0.15)
         XCTAssertFalse(close.exists)
         edge.press(forDuration: 0.05, thenDragTo: longReveal, withVelocity: .slow, thenHoldForDuration: 0.15)
-        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        guard close.waitForExistence(timeout: 5) else { return XCTFail("Expected the toolbar close button") }
         XCTAssertFalse(menu.isHittable)
+        XCTAssertTrue(close.isHittable)
+        XCTAssertEqual(close.frame.midY, menuCenterY, accuracy: 3)
+        XCTAssertGreaterThan(close.frame.midX, app.frame.midX)
+        XCTAssertEqual(app.buttons.matching(identifier: "Close navigation").count, 1)
 
         longReveal.press(forDuration: 0.05, thenDragTo: edge, withVelocity: .slow, thenHoldForDuration: 0.15)
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertFalse(close.exists)
+
+        menu.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         XCTAssertFalse(close.exists)
 
@@ -80,42 +120,95 @@ final class WorkoutNavigationTests: XCTestCase {
     }
 
     @MainActor
-    func testNewLoggedSetCardSupportsEditAndUndo() throws {
+    func testNewLoggedSetCardSupportsEditAndUndo() {
         let app = XCUIApplication()
-        app.launchArguments = ["--workout-ui-test"]
-        app.launch()
+        let suffix = String((0..<6).map { _ in "abcdefghijk".randomElement()! })
+        launch(app, sets: [("row " + suffix, 155, 5)])
 
         let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 10))
         draft.tap()
-        draft.typeText("bp 155 5")
+        draft.typeText("row \(suffix) 155 5")
         app.buttons["Send"].tap()
-
-        let cards = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "loggedSetCard."))
-        let latest = try XCTUnwrap(cards.allElementsBoundByIndex.last)
-        let card = app.otherElements[latest.identifier]
+        let card = loggedSet(in: app, exerciseSuffix: suffix, load: "155 lb × 5")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Log set"].exists)
         card.buttons["Edit"].tap()
         let editor = app.navigationBars["Edit set"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.buttons["Cancel"].tap()
         card.buttons["Undo"].tap()
+        let confirmation = app.alerts["Remove this entry?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(card.exists)
+        card.buttons["Undo"].tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Remove Entry"].tap()
         XCTAssertTrue(app.staticTexts["Change undone."].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(card.exists)
     }
 
     @MainActor
-    func testCombinedCardAndSentMessageCopyMenu() throws {
+    func testRemovalConfirmationUsesCardFooter() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--workout-ui-test"]
-        app.launch()
+        let suffix = String((0..<6).map { _ in "abcdefghijk".randomElement()! })
+        let exercise = "row " + suffix
+        let removals = ["Remove the last set": ["exercise": exercise, "count": 1],
+                        "Remove both sets": ["exercise": exercise, "count": 2]]
+        app.launchEnvironment["GAINS_UI_TEST_REMOVALS"] = String(
+            decoding: try JSONSerialization.data(withJSONObject: removals), as: UTF8.self
+        )
+        launch(app, sets: [(exercise, 150, 6), (exercise, 155, 5)])
+
+        let draft = app.descendants(matching: .any)["chatDraft"].firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10))
+        for (weight, reps) in [(150, 6), (155, 5)] {
+            draft.tap()
+            draft.typeText("\(exercise) \(weight) \(reps)")
+            app.buttons["Send"].tap()
+            XCTAssertTrue(loggedSet(in: app, exerciseSuffix: suffix, load: "\(weight) lb × \(reps)").waitForExistence(timeout: 5))
+        }
+
+        for (prompt, title) in [("Remove the last set", "Remove set"), ("Remove both sets", "Remove 2 sets")] {
+            draft.tap()
+            draft.typeText(prompt)
+            app.buttons["Send"].tap()
+
+            let remove = app.buttons[title]
+            let cancel = app.buttons["Cancel"]
+            XCTAssertTrue(remove.waitForExistence(timeout: 5))
+            XCTAssertTrue(cancel.isHittable)
+            XCTAssertTrue(remove.isHittable)
+            XCTAssertEqual(cancel.frame.midY, remove.frame.midY, accuracy: 1)
+            XCTAssertLessThan(cancel.frame.maxX, remove.frame.minX)
+            XCTAssertGreaterThanOrEqual(cancel.frame.height, 44)
+            XCTAssertGreaterThanOrEqual(remove.frame.height, 44)
+
+            if title == "Remove set" {
+                cancel.tap()
+                XCTAssertTrue(app.staticTexts["Change cancelled."].waitForExistence(timeout: 5))
+            } else {
+                remove.tap()
+                XCTAssertTrue(app.staticTexts["2 top sets removed."].waitForExistence(timeout: 5))
+            }
+        }
+    }
+
+    @MainActor
+    func testCombinedCardAndSentMessageCopyMenu() {
+        let app = XCUIApplication()
+        let suffix = String((0..<6).map { _ in "abcdefghijk".randomElement()! })
+        let exercise = "row " + suffix
+        launch(app, sets: [(exercise, 100, 6), (exercise, 120, 5)])
         let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 10))
-        let exercise = "row " + String((0..<6).map { _ in "abcdefghijk".randomElement()! })
         let first = exercise + " 100 6"
         draft.tap()
         draft.typeText(first)
         app.buttons["Send"].tap()
-        let baseline = app.descendants(matching: .any)["firstSetBaseline"].firstMatch
+        let firstCard = loggedSet(in: app, exerciseSuffix: suffix, load: "100 lb × 6")
+        let baseline = firstCard.descendants(matching: .any)["firstSetBaseline"].firstMatch
         XCTAssertTrue(baseline.waitForExistence(timeout: 5))
         app.staticTexts[first].firstMatch.press(forDuration: 1)
         let copy = app.buttons["Copy"].firstMatch
@@ -125,10 +218,9 @@ final class WorkoutNavigationTests: XCTestCase {
         draft.tap()
         draft.typeText(exercise + " 120 5")
         app.buttons["Send"].tap()
-        let chart = app.descendants(matching: .any)["sessionOutline"].firstMatch
+        let card = loggedSet(in: app, exerciseSuffix: suffix, load: "120 lb × 5")
+        let chart = card.descendants(matching: .any)["sessionOutline"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 5))
-        let cards = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "loggedSetCard."))
-        let card = try XCTUnwrap(cards.allElementsBoundByIndex.last)
         XCTAssertTrue(card.staticTexts["currentMax"].label.contains("140 lb"))
         XCTAssertTrue(card.staticTexts["lastSetLine"].label.contains("100 lb"))
         XCTAssertTrue(card.descendants(matching: .any)["sessionOutline"].exists)
@@ -139,13 +231,14 @@ final class WorkoutNavigationTests: XCTestCase {
     @MainActor
     func testLoggedSetIsReachableFromLog() {
         let app = XCUIApplication()
-        app.launchArguments = ["--workout-ui-test"]
-        app.launch()
+        let exercise = "Barbell Bench Press " + String(UUID().uuidString.prefix(6))
+        launch(app, sets: [(exercise, 155, 5)], prompt: "bp 155 5")
         let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 10))
         draft.tap()
         draft.typeText("bp 155 5")
         app.buttons["Send"].tap()
+        XCTAssertTrue(loggedSet(in: app, exerciseSuffix: exercise, load: "155 lb × 5").waitForExistence(timeout: 5))
         XCTAssertFalse(app.tabBars.firstMatch.exists)
         draft.tap()
         draft.typeText("draft to keep")
@@ -156,13 +249,13 @@ final class WorkoutNavigationTests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         menu.tap()
         app.buttons["sidebar.logs"].tap()
-        let bench = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Barbell Bench Press")).firstMatch
+        let bench = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", exercise)).firstMatch
         XCTAssertTrue(bench.waitForExistence(timeout: 5))
         bench.tap()
         let history = app.staticTexts["History"]
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Estimated 1RM"].exists)
-        let exerciseBar = app.navigationBars["Barbell Bench Press"]
+        let exerciseBar = app.navigationBars[exercise]
         exerciseBar.buttons["Edit"].tap()
         XCTAssertTrue(exerciseBar.buttons["Done"].exists)
         exerciseBar.buttons["Done"].tap()
@@ -203,5 +296,24 @@ final class WorkoutNavigationTests: XCTestCase {
         menu.tap()
         app.buttons["sidebar.chat"].tap()
         XCTAssertTrue(app.staticTexts["bp 155 5"].firstMatch.exists)
+    }
+
+    @MainActor
+    private func launch(_ app: XCUIApplication, sets: [(String, Int, Int)], prompt: String? = nil) {
+        var fixtures: [String: [String: Any]] = [:]
+        for (exercise, weight, reps) in sets {
+            fixtures[prompt ?? "\(exercise) \(weight) \(reps)"] = ["exercise": exercise, "weight": weight, "reps": reps]
+        }
+        app.launchArguments = ["--workout-ui-test"]
+        app.launchEnvironment["GAINS_UI_TEST_SETS"] = String(decoding: try! JSONSerialization.data(withJSONObject: fixtures), as: UTF8.self)
+        app.launch()
+    }
+
+    @MainActor
+    private func loggedSet(in app: XCUIApplication, exerciseSuffix: String, load: String) -> XCUIElement {
+        app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "loggedSetCard."))
+            .containing(NSPredicate(format: "label CONTAINS[c] %@", exerciseSuffix))
+            .containing(.staticText, identifier: load)
+            .firstMatch
     }
 }

@@ -2,7 +2,7 @@
 
 Open `ios/GainsChat.xcodeproj` in Xcode 16 or later. The deployment target is iOS 16.4. The app target depends on the local package `ios/GainsCore` and on Firebase Apple SDK 11 for App Check.
 
-Add `ios/GainsChat/GoogleService-Info.plist` from the Firebase project `gains-chat` in the indicated directory. The build copies it into the app when present. It is gitignored. Logging works without it. Debug builds send questions without App Check. Release builds still use App Attest. The bundle id is `com.blackmaskexe.gainschat` and the team is `T296YJXC87`.
+Add `ios/GainsChat/GoogleService-Info.plist` from the Firebase project `gains-chat` in the indicated directory. The build copies it into the app when present. It is gitignored. Debug builds send chat requests without App Check. Release builds use App Attest. The bundle id is `com.blackmaskexe.gainschat` and the team is `T296YJXC87`.
 
 Run the logic tests from `ios/GainsCore`:
 
@@ -10,13 +10,13 @@ Run the logic tests from `ios/GainsCore`:
 swift test
 ```
 
-Retrain the intent model from `ios/` when the shorthand examples change:
+The legacy GainsCore shorthand toolkit can regenerate its intent weights from `ios/`:
 
 ```sh
 python3 train_intent.py
 ```
 
-That rewrites `GainsCore/Sources/GainsCore/IntentWeights.swift` and `GainsChat/IntentRouter.mlmodel`. Core ML prediction itself runs on a Mac.
+That rewrites `GainsCore/Sources/GainsCore/IntentWeights.swift` and `GainsChat/IntentRouter.mlmodel`. Chat uses the Firebase agent for intent and tool selection.
 
 Function tests:
 
@@ -24,7 +24,7 @@ Function tests:
 node --test functions/*.test.js
 ```
 
-GitHub Actions runs those two checks on Linux. A separate job on a Mac builds `ios/GainsChat.xcodeproj` for the iOS Simulator with signing turned off, and runs `swift test` with the Xcode toolchain. That job does not archive or sign for a device. A signed archive still needs the team certificate on a Mac.
+GitHub Actions runs those two checks on Linux. A separate job on a Mac runs GainsChatTests on an available iPhone simulator and runs `swift test` with the Xcode toolchain. That job does not archive or sign for a device. A signed archive still needs the team certificate on a Mac.
 
 Set the chat key before a deploy. Do not commit it and do not paste it into chat:
 
@@ -34,6 +34,8 @@ firebase deploy --only functions,hosting
 ```
 
 The server selects `openai/gpt-6-luna` and streams Responses events through the HTTPS function. The iPhone executes workout tools locally.
+
+The deterministic app tests use scripted Responses streams and in-memory workout stores. Set GAINS_LIVE_TEST=1 in the test runner environment to opt in to the Firebase tests in WorkoutFlowTests. They send synthetic workout data to verify proposals, acknowledgements, history, progress, deletion, Undo, exercise setup and bodyweight.
 
 ### Live simulator benchmark
 

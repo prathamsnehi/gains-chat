@@ -8,7 +8,7 @@ private final class LoadResult: @unchecked Sendable {
 }
 
 enum StoreError: Error {
-    case unreadableValue
+    case unreadableValue, staleChange
 }
 
 final class PersistenceController {
@@ -87,6 +87,65 @@ final class PersistenceController {
         return rows.compactMap(Self.message).sorted { $0.createdAt < $1.createdAt }
     }
 
+    /// Re-read every target before staging anything. One context save covers the whole group.
+    func commit(_ change: WorkoutChange, undo: Bool) throws {
+        guard isOpen else { throw StoreError.unreadableValue }
+        let context = container.viewContext
+        switch change {
+        case .exercise(let exercise):
+            let library = try fetchLibrary()
+            guard !undo, !library.exercises.contains(where: {
+                $0.id == exercise.id || $0.name.caseInsensitiveCompare(exercise.name) == .orderedSame
+            }) else { throw StoreError.staleChange }
+            try save(exercise: exercise)
+        case .bodyweight(let sample, let previous):
+            let readings = try loadSamples()
+            guard readings.last == (undo ? sample : previous) else { throw StoreError.staleChange }
+            if undo {
+                guard readings.dropLast().last == previous,
+                      let row = existing("BodyweightSample", id: sample.id) else { throw StoreError.staleChange }
+                context.delete(row)
+                try syncAthleteBodyweight(to: previous.map { BodyweightReading(weight: $0.weight, unit: $0.unit) })
+            } else {
+                guard !readings.contains(where: { $0.id == sample.id }) else { throw StoreError.staleChange }
+                try save(bodyweight: BodyweightReading(weight: sample.weight, unit: sample.unit),
+                         recordedAt: sample.recordedAt, id: sample.id)
+            }
+        default:
+            let before = undo ? change.after : change.before
+            let after = undo ? change.before : change.after
+            let targets = before.isEmpty ? after : before
+            let ids = Set(targets.map(\.id))
+            guard !ids.isEmpty, ids.count == targets.count, after.allSatisfy(\.hasValidLoadAndReps) else {
+                throw StoreError.unreadableValue
+            }
+            let request = NSFetchRequest<NSManagedObject>(entityName: "Lift")
+            request.predicate = NSPredicate(format: "id IN %@", Array(ids))
+            request.shouldRefreshRefetchedObjects = true
+            let objects = try context.fetch(request)
+            let current = objects.compactMap(Self.lift)
+            guard objects.count == before.count, before.allSatisfy(current.contains) else { throw StoreError.staleChange }
+            if case .log(_, let exercise, let previous) = change, !undo {
+                let stored = existing("Exercise", id: exercise.id).flatMap(Self.exercise)
+                guard stored == previous else { throw StoreError.staleChange }
+                stage(exercise: exercise)
+            } else if !after.isEmpty {
+                guard after.allSatisfy({ set in
+                    existing("Exercise", id: set.exerciseID).flatMap(Self.exercise)?.name == set.exerciseName
+                }) else { throw StoreError.staleChange }
+            }
+            if after.isEmpty {
+                objects.forEach(context.delete)
+            } else {
+                for row in after {
+                    let object = objects.first ?? NSEntityDescription.insertNewObject(forEntityName: "Lift", into: context)
+                    write(row, to: object)
+                }
+            }
+            try commit()
+        }
+    }
+
     func save(exercise: KnownExercise) throws {
         stage(exercise: exercise)
         try commit()
@@ -126,7 +185,7 @@ final class PersistenceController {
         object.setValue(lift.bodyweightSnapshot, forKey: "bodyweightSnapshot")
     }
 
-    func save(bodyweight: BodyweightReading, recordedAt: Date = .now) throws {
+    func save(bodyweight: BodyweightReading, recordedAt: Date = .now, id: String = UUID().uuidString) throws {
         guard bodyweight.weight.isFinite, bodyweight.weight > 0 else {
             throw StoreError.unreadableValue
         }
@@ -136,7 +195,7 @@ final class PersistenceController {
         object.setValue(bodyweight.weight, forKey: "bodyweight")
         object.setValue(bodyweight.unit.rawValue, forKey: "unit")
         let sample = NSEntityDescription.insertNewObject(forEntityName: "BodyweightSample", into: context)
-        sample.setValue(UUID().uuidString, forKey: "id")
+        sample.setValue(id, forKey: "id")
         sample.setValue(bodyweight.weight, forKey: "weight")
         sample.setValue(bodyweight.unit.rawValue, forKey: "unit")
         sample.setValue(recordedAt, forKey: "recordedAt")
@@ -151,8 +210,12 @@ final class PersistenceController {
     }
 
     func loadBodyweightSamples() -> [BodyweightSample] {
+        (try? loadSamples()) ?? []
+    }
+
+    private func loadSamples() throws -> [BodyweightSample] {
         let request = NSFetchRequest<NSManagedObject>(entityName: "BodyweightSample")
-        let rows = (try? container.viewContext.fetch(request)) ?? []
+        let rows = try container.viewContext.fetch(request)
         return rows.compactMap(Self.sample).sorted {
             $0.recordedAt == $1.recordedAt ? $0.id < $1.id : $0.recordedAt < $1.recordedAt
         }

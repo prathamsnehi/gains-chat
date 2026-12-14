@@ -144,3 +144,26 @@ struct MessageRouterTests {
         }
     }
 }
+
+extension MessageRouterTests {
+    @Test func proseNeverBecomesAnOfflineLift() {
+        for input in ["bench 225 maybe 5", "remove bench 225 5", "is bench 225 5 good", "I plan to bench 225 5",
+                      "Don't log bench 225 5", "Bench 225 5?", "Kewl", "Why did you log that?",
+                      "For example bench 225 5", "Should I log bench 225 5", "actually bench 225 5"] {
+            #expect(ShorthandParser.parse(input) == .notALog)
+        }
+        guard case .lift(let draft) = ShorthandParser.parse("bench 100 5 kg") else {
+            Issue.record("Expected shorthand with a trailing unit")
+            return
+        }
+        #expect(draft.weight == 100 && draft.reps == 5 && draft.unit == .kg)
+        #expect(ChatIntent.classify("Remove both entries.") == .deleteGroup)
+        #expect(ChatIntent.classify("Delete the second one") == .delete)
+        #expect(ChatIntent.classify("Actually 235") == .update)
+        #expect(ChatIntent.classify("I meant 6 reps") == .update)
+        #expect(ChatIntent.classify("Kewl") == .read)
+        #expect(ChatIntent.classify("Undo that") == .undo)
+        #expect(ChatIntent.classify("Create a new exercise and log 155 for 5") == .log)
+        if case .lift = ShorthandParser.parse("bench 225 101") { Issue.record("Invalid rep count") }
+    }
+}

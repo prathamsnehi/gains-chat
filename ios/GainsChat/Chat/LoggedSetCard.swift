@@ -4,6 +4,7 @@ import GainsCore
 struct LoggedSetCard: View {
     var messageID: String
     var set: LiftRecord
+    var isCorrection: Bool
     var analysis: SetAnalysis
     var insight: ChatMessage.Insight?
     @ObservedObject var chat: ChatStore
@@ -20,6 +21,7 @@ struct LoggedSetCard: View {
     init(
         messageID: String,
         set: LiftRecord,
+        isCorrection: Bool,
         analysis: SetAnalysis,
         insight: ChatMessage.Insight?,
         chat: ChatStore,
@@ -30,6 +32,7 @@ struct LoggedSetCard: View {
     ) {
         self.messageID = messageID
         self.set = set
+        self.isCorrection = isCorrection
         self.analysis = analysis
         self.insight = insight
         _chat = ObservedObject(wrappedValue: chat)
@@ -96,7 +99,7 @@ struct LoggedSetCard: View {
     private var cardContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 8) {
-                Label("Set logged", systemImage: "checkmark.circle.fill")
+                Label(isCorrection ? "Set updated" : "Set logged", systemImage: "checkmark.circle.fill")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppPalette.accent)
                 Spacer(minLength: 8)

@@ -17,6 +17,7 @@ struct RootNavigationView: View {
     @State private var progressPath: [ExerciseRoute] = []
     @State private var sidebarOpen = false
     @State private var sidebarProgress: CGFloat = 0
+    @State private var sidebarButtonCenter: CGPoint?
     @State private var sidebarDragPhase = SidebarDragPhase.idle
     @State private var crossedDragThreshold = false
     @GestureState private var sidebarDragActive = false
@@ -48,6 +49,12 @@ struct RootNavigationView: View {
 
                 foreground(progress: clamped)
                     .offset(x: sidebarDirection * width * sidebarProgress)
+
+                if sidebarOpen, let center = sidebarButtonCenter {
+                    // The toolbar reports its screen position, including the drawer offset.
+                    let origin = geometry.frame(in: .global).origin
+                    closeSidebarButton.position(x: center.x - origin.x, y: center.y - origin.y)
+                }
             }
             .background(AppPalette.surface.ignoresSafeArea())
             // Only Chat uses the leading edge to open the sidebar.
@@ -76,6 +83,7 @@ struct RootNavigationView: View {
             SettingsView(training: training, chat: chat, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .settings))
         }
+        .environment(\.sidebarToolbar, SidebarToolbarContext(isOpen: sidebarOpen) { sidebarButtonCenter = $0 })
         .background(AppPalette.canvas.ignoresSafeArea())
         .allowsHitTesting(!sidebarOpen)
         .accessibilityHidden(sidebarOpen)
@@ -104,28 +112,28 @@ struct RootNavigationView: View {
         )
     }
 
+    private var closeSidebarButton: some View {
+        Button(action: { setSidebar(open: false) }) {
+            Label("Close navigation", systemImage: "xmark")
+                .labelStyle(.iconOnly)
+                .font(.subheadline)
+                .foregroundStyle(AppPalette.accent)
+                .frame(width: AppMetrics.minimumTap, height: AppMetrics.minimumTap)
+                .contentShape(Circle())
+        }
+        .buttonStyle(TactileButtonStyle(pressedScale: 0.94))
+        .accessibilityAction(.escape) { setSidebar(open: false) }
+    }
+
     private var sidebar: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Gains Chat")
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($sidebarHeadingFocused)
-                    Spacer()
-                    Button(action: { setSidebar(open: false) }) {
-                        Label("Close navigation", systemImage: "xmark")
-                            .labelStyle(.iconOnly)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 32, height: 32)
-                            .background(AppPalette.controlFill, in: Circle())
-                            .frame(width: AppMetrics.minimumTap, height: AppMetrics.minimumTap)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(TactileButtonStyle(pressedScale: 0.92))
-                }
-                .padding(.bottom, 10)
+                Text("Gains Chat")
+                    .font(.title2.bold())
+                    .frame(minHeight: AppMetrics.minimumTap)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($sidebarHeadingFocused)
+                    .padding(.bottom, 10)
 
                 ForEach(AppSection.allCases, id: \.self) { destination in
                     let selected = section == destination
@@ -165,7 +173,6 @@ struct RootNavigationView: View {
             .padding(AppMetrics.inset)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { setSidebar(open: false) }
     }
 
@@ -278,27 +285,6 @@ private struct SectionVisibility: ViewModifier {
             .allowsHitTesting(active)
             .accessibilityHidden(!active)
             .zIndex(active ? 1 : 0)
-    }
-}
-
-struct SidebarButton: ToolbarContent {
-    var action: () -> Void
-    @ScaledMetric(relativeTo: .body) private var topWidth: CGFloat = 18
-    @ScaledMetric(relativeTo: .body) private var bottomWidth: CGFloat = 12
-
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarLeading) {
-            Button(action: action) {
-                VStack(alignment: .leading, spacing: 4.5) {
-                    Capsule().frame(width: min(topWidth, 24), height: 1.9)
-                    Capsule().frame(width: min(bottomWidth, 16), height: 1.9)
-                }
-                .foregroundStyle(.primary)
-                .frame(width: 24, height: 24)
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Open navigation")
-        }
     }
 }
 

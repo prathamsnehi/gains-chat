@@ -11,6 +11,48 @@ final class WorkoutFlowTests: XCTestCase {
                       defaults: UserDefaults(suiteName: UUID().uuidString)!)
     }
 
+    private func fixtureClient(_ replies: [[ChatClient.Item]]) -> ChatClient {
+        var remaining = replies
+        var client = ChatClient.offline()
+        client.fixture = { _ in
+            guard !remaining.isEmpty else { throw ChatClient.Failure.incomplete }
+            return remaining.removeFirst()
+        }
+        return client
+    }
+
+    private func logCall(_ exercise: String, weight: Double, reps: Double, unit: String = "lb") throws -> [ChatClient.Item] {
+        let fields: ChatClient.Item = ["exercise_id": exercise, "weight": weight, "reps": reps, "unit": unit]
+        let args = String(decoding: try JSONSerialization.data(withJSONObject: fields), as: UTF8.self)
+        return [["type": "function_call", "name": "log_set", "call_id": "fixture", "arguments": args]]
+    }
+
+    private func waitForReply(_ chat: ChatStore, timeout: Duration = .seconds(5)) async throws {
+        let start = ContinuousClock.now
+        while chat.activity != nil && start.duration(to: .now) < timeout {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertNil(chat.activity)
+    }
+
+    private func approvePreview(_ chat: ChatStore) throws {
+        let preview = try XCTUnwrap(chat.messages.last)
+        let proposal = try XCTUnwrap(preview.status == .proposed ? preview : nil, "Expected a proposal. Got: \(preview.text)")
+        chat.confirm(proposal.id, accept: true)
+    }
+
+    private func sendLive(_ text: String, to chat: ChatStore) async throws {
+        chat.send(text)
+        try await waitForReply(chat, timeout: .seconds(45))
+        if case .retry(let turn) = chat.messages.last?.attachment {
+            chat.retry(turn)
+            try await waitForReply(chat, timeout: .seconds(45))
+        }
+        if case .retry = chat.messages.last?.attachment {
+            XCTFail("Live request interrupted: \(chat.messages.last?.text ?? "")")
+        }
+    }
+
     func testComposerRespondsToTypingAndGenerationThenRests() async throws {
         var draft = ""
         func composer(generating: Bool) -> ComposerBar {
@@ -66,10 +108,14 @@ final class WorkoutFlowTests: XCTestCase {
         XCTAssertEqual(Array(pixels.suffix(4)), [255, 255, 255, 255])
     }
 
-    func testOfflineCardPersistsAndResolvesTheSameRecordAfterReload() throws {
+    func testLoggedSetPersistsWithoutConfirmationAndResolvesAfterReload() async throws {
         let training = library()
-        let chat = ChatStore(training: training, client: .offline())
+        try training.addExercise(name: "Barbell Bench Press", factorsBodyweight: false)
+        let bench = try XCTUnwrap(training.exercises.first)
+        let chat = ChatStore(training: training, client: fixtureClient([try logCall(bench.id, weight: 155, reps: 5)]))
         chat.send("bp 155 5")
+        try await waitForReply(chat)
+        XCTAssertEqual(chat.messages.last?.status, .committed)
         let set = try XCTUnwrap(training.lifts.first)
         XCTAssertEqual(training.history(set.exerciseID).count, 1)
         let restored = ChatStore(training: training, client: .offline())
@@ -80,31 +126,48 @@ final class WorkoutFlowTests: XCTestCase {
         training.formula = .brzycki
         XCTAssertEqual(training.points(set.exerciseID, range: .max).first?.estimatedOneRepMax,
                        set.estimate(unit: .kg, formula: .brzycki))
-        restored.undo(try XCTUnwrap(restored.messages.last))
+        let entry = try XCTUnwrap(restored.messages.last)
+        restored.undo(entry)
+        XCTAssertEqual(restored.pendingUndo?.id, entry.id)
+        XCTAssertEqual(training.lifts, [set])
+        restored.cancelPendingUndo()
+        restored.confirmPendingUndo(entry.id)
+        XCTAssertEqual(training.lifts, [set])
+        restored.undo(entry)
+        restored.confirmPendingUndo(entry.id)
         XCTAssertTrue(training.lifts.isEmpty)
     }
 
-    func testMultipleCandidatesAndInlineBodyweightExercise() throws {
+    func testMultipleCandidatesAndInlineBodyweightExercise() async throws {
         let training = library()
-        let chat = ChatStore(training: training, client: .offline())
+        try training.addExercise(name: "Barbell Bench Press", factorsBodyweight: false)
+        let bench = try XCTUnwrap(training.exercises.first)
+        let alternatives: [ChatClient.Item] = [["content": [["text": "Which top set should I keep?\nChoice: Bench 185 8\nChoice: Bench 185 7\nChoice: Bench 185 6"]]]]
+        let chat = ChatStore(training: training, client: fixtureClient([alternatives, try logCall(bench.id, weight: 185, reps: 7)]))
         chat.send("Benched 185 for 8, 7, then 6.")
+        try await waitForReply(chat)
         guard case .choices(let choices) = chat.messages.last?.attachment else { return XCTFail("Expected choices") }
         XCTAssertEqual(choices.count, 3)
         XCTAssertTrue(training.lifts.isEmpty)
         chat.send(choices[1])
+        try await waitForReply(chat)
         XCTAssertEqual(training.lifts.first?.reps, 7)
         chat.openForm()
         chat.completeForm(id: try XCTUnwrap(chat.messages.last).id, name: "Weighted Dips", bodyweight: true)
         XCTAssertEqual(training.exercises.first { $0.name == "Weighted Dips" }?.factorsBodyweight, true)
     }
 
-    func testRangeEditsAndBodyweightSnapshots() throws {
+    func testRangeEditsAndBodyweightSnapshots() async throws {
         let training = library()
-        let chat = ChatStore(training: training, client: .offline())
         try training.addExercise(name: "Pull Up", factorsBodyweight: true)
         try training.save(bodyweight: BodyweightReading(weight: 80, unit: .kg))
         let id = try XCTUnwrap(training.exercises.first?.id)
-        for amount in ["0", "10", "-10"] { chat.send("Pull Up " + amount + " kg × 5") }
+        let amounts: [Double] = [0, 10, -10]
+        let chat = ChatStore(training: training, client: fixtureClient(try amounts.map { try logCall(id, weight: $0, reps: 5, unit: "kg") }))
+        for amount in amounts {
+            chat.send("Pull Up \(amount) kg × 5")
+            try await waitForReply(chat)
+        }
         XCTAssertEqual(training.history(id).count, 3)
         XCTAssertEqual(training.history(id).map(\.bodyweightSnapshot), [80, 80, 80])
         try training.save(bodyweight: BodyweightReading(weight: 90, unit: .kg))
@@ -304,14 +367,6 @@ final class WorkoutFlowTests: XCTestCase {
         XCTAssertEqual(turn, chat.messages.first?.id)
     }
 
-    func testExplicitMultipleSetsAskBeforeSaving() {
-        let training = library()
-        let chat = ChatStore(training: training, client: .offline())
-        chat.send("bench 185 lb, 3 sets of 8")
-        XCTAssertTrue(training.lifts.isEmpty)
-        XCTAssertTrue(chat.messages.last?.text.contains("Which top set") == true)
-    }
-
     func testInterruptedStreamCanRetryWithoutDuplicatingASet() async throws {
         let training = library()
         try training.addExercise(name: "Bench", factorsBodyweight: false)
@@ -334,11 +389,47 @@ final class WorkoutFlowTests: XCTestCase {
         guard case .retry(let turn) = chat.messages.last?.attachment else { return XCTFail("Expected retry") }
         chat.retry(turn)
         try await waitForReply()
-        XCTAssertEqual(training.history(exerciseID).map(\.id), [turn])
-        guard case .retry = chat.messages.last?.attachment else { return XCTFail("Expected interrupted continuation") }
+        XCTAssertEqual(chat.messages.last?.attachment, .record(turn, before: nil))
         chat.retry(turn)
-        try await waitForReply()
         XCTAssertEqual(training.history(exerciseID).map(\.id), [turn])
+    }
+
+    func testLiveAcknowledgementAndGroupedRemoval() async throws {
+        guard ProcessInfo.processInfo.environment["GAINS_LIVE_TEST"] == "1" else {
+            throw XCTSkip("Opt-in live Firebase benchmark")
+        }
+        let training = library()
+        try training.addExercise(name: "Barbell Bench Press", factorsBodyweight: false)
+        let chat = ChatStore(training: training)
+        func send(_ text: String) async throws {
+            try await sendLive(text, to: chat)
+        }
+        try await send("Bench 225 5")
+        let first = try XCTUnwrap(training.lifts.first)
+        try await send("Kewl")
+        XCTAssertEqual(training.lifts, [first])
+        XCTAssertNotEqual(chat.messages.last?.status, .proposed)
+        try await send("Bro when did I say to log?")
+        XCTAssertEqual(training.lifts, [first])
+        XCTAssertNotEqual(chat.messages.last?.status, .proposed)
+        // Deliberately supply the second record absent from the fixed conversation.
+        try await send("Bench 225 5")
+        let rows = training.lifts
+        XCTAssertEqual(rows.count, 2)
+        try await send("Ninja delete both of those entries.")
+        XCTAssertEqual(training.lifts, rows)
+        let preview = try XCTUnwrap(chat.messages.last)
+        guard preview.status == .proposed else { return XCTFail("Expected a group proposal. Got: \(preview.text)") }
+        XCTAssertEqual(Set(preview.action?.before.map(\.id) ?? []), Set(rows.map(\.id)))
+        chat.confirm(preview.id, accept: true)
+        XCTAssertTrue(training.lifts.isEmpty)
+        try await send("Can you roll that last change back?")
+        XCTAssertTrue(training.lifts.isEmpty)
+        chat.confirmPendingUndo(try XCTUnwrap(chat.pendingUndo?.id))
+        XCTAssertEqual(training.lifts, rows)
+        try await send("Ninja delete my last record")
+        XCTAssertEqual(training.lifts, rows)
+        XCTAssertEqual(chat.messages.last?.action, .delete([try XCTUnwrap(rows.last)]))
     }
 
     func testProductionStreamingWithSyntheticRecords() async throws {
@@ -346,25 +437,23 @@ final class WorkoutFlowTests: XCTestCase {
             throw XCTSkip("Opt-in live Firebase benchmark")
         }
         let training = library()
+        try training.addExercise(name: "Barbell Bench Press", factorsBodyweight: false)
         let chat = ChatStore(training: training)
-        chat.send("bp 155 5")
+        try await sendLive("bp 155 5", to: chat)
         let set = try XCTUnwrap(training.lifts.first)
         let corrected = ChatStore(training: training)
         for (prompt, expected) in [("Actually, that bench top set was 165 lb. Please correct it.", "correction"),
                                    ("Show my bench history.", "history"),
                                    ("How is my bench progressing over the last month?", "progress")] {
             let start = ContinuousClock.now
-            corrected.send(prompt)
-            while corrected.activity != nil && start.duration(to: .now) < .seconds(90) {
-                try await Task.sleep(for: .milliseconds(50))
-            }
-            XCTAssertNil(corrected.activity)
+            try await sendLive(prompt, to: corrected)
             let duration = start.duration(to: .now)
             print("GainsChat live benchmark", expected, duration)
             let messages = corrected.messages
-            if case .retry = messages.last?.attachment { return XCTFail("Live request failed: "+(messages.last?.text ?? "")) }
             switch expected {
             case "correction":
+                XCTAssertEqual(training.lifts.first?.weight, 155)
+                try approvePreview(corrected)
                 XCTAssertEqual(training.lifts.count, 1)
                 XCTAssertEqual(training.lifts.first?.id, set.id)
                 XCTAssertEqual(training.lifts.first?.weight, 165)
@@ -375,10 +464,39 @@ final class WorkoutFlowTests: XCTestCase {
             }
         }
     }
+
+    func testProductionResolvesExerciseCreationAndBodyweight() async throws {
+        guard ProcessInfo.processInfo.environment["GAINS_LIVE_TEST"] == "1" else {
+            throw XCTSkip("Opt-in live Firebase benchmark")
+        }
+        let training = library()
+        let chat = ChatStore(training: training)
+        chat.send("I'd like to add a new exercise called Harbor Press and record 155 lb for five reps on it.")
+        let start = ContinuousClock.now
+        while chat.activity != nil && chat.activity != "Waiting for exercise details…" && start.duration(to: .now) < .seconds(45) {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let form = try XCTUnwrap(chat.messages.last)
+        guard case .form(let name, let factors) = form.attachment else {
+            return XCTFail("Expected an exercise form. Got \(form.text)")
+        }
+        XCTAssertTrue(training.exercises.isEmpty)
+        chat.completeForm(id: form.id, name: name, bodyweight: factors)
+        try await waitForReply(chat, timeout: .seconds(45))
+        let exercise = try XCTUnwrap(training.exercises.first)
+        let logged = try XCTUnwrap(training.lifts.first)
+        XCTAssertEqual(logged.exerciseID, exercise.id)
+        XCTAssertEqual(logged.weight, 155)
+        XCTAssertEqual(logged.reps, 5)
+
+        try await sendLive("Put down 180 pounds for my weigh-in.", to: chat)
+        XCTAssertTrue(training.bodyweightSamples.isEmpty)
+        try approvePreview(chat)
+        XCTAssertEqual(training.bodyweightSamples.map(\.weight), [180])
+    }
 }
 
-// Each test exercise has its own sequence of responses. The first stream closes
-// before a tool request, the second commits, and the continuation closes early.
+// Each exercise gets an interrupted stream followed by one logging call on Retry.
 private final class InterruptedStream: URLProtocol, @unchecked Sendable {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var requests: [String: Int] = [:]

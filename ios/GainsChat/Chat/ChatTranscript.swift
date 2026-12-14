@@ -10,11 +10,22 @@ struct ChatTranscript: View {
     @State private var liftingID: String?
     @State private var inFlight = false
     @State private var visibleStart: Int?
+    @State private var needsInitialScroll: Bool
+    @State private var initialContentSize: CGSize = .zero
     @Namespace private var viewportSpace
+    @Namespace private var transcriptEnd
 
     private let liftThreshold: CGFloat = 0.65
     private let inset = AppMetrics.inset
     private let liftDuration = 0.42
+
+    init(chat: ChatStore, training: TrainingStore, prefill: ((String) -> Void)? = nil) {
+        self.chat = chat
+        self.training = training
+        self.prefill = prefill
+        _arrivedID = State(initialValue: chat.messages.last { $0.role == .user }?.id)
+        _needsInitialScroll = State(initialValue: !chat.messages.isEmpty)
+    }
 
     var body: some View {
         let messages = chat.messages
@@ -64,8 +75,14 @@ struct ChatTranscript: View {
                             }
                             .frame(minHeight: visibleStart == nil ? nil : viewport.size.height, alignment: .top)
                         }
+                        Color.clear
+                            .frame(height: 1)
+                            .id(transcriptEnd)
                     }
                     .padding(.horizontal, inset)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                        if needsInitialScroll { initialContentSize = size }
+                    }
                 }
                 .coordinateSpace(name: viewportSpace)
                 .scrollDismissesKeyboard(.interactively)
@@ -85,21 +102,26 @@ struct ChatTranscript: View {
                             .transition(.identity)
                     }
                 }
-                .onAppear {
-                    arrivedID = prompt?.id
-                    if let last = messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
-                }
                 .task(id: liftingID) {
                     guard let liftingID else { return }
                     await present(liftingID, using: proxy)
                 }
+                .task(id: initialContentSize) {
+                    guard needsInitialScroll, initialContentSize.height > 0 else { return }
+                    proxy.scrollTo(transcriptEnd, anchor: .bottom)
+                    // On launch, the lazy history can revise its height after the first scroll.
+                    try? await Task.sleep(for: .milliseconds(150))
+                    if !Task.isCancelled { needsInitialScroll = false }
+                }
                 .onChange(of: messages.last?.id) { _ in
+                    needsInitialScroll = false
                     if messages.isEmpty { visibleStart = nil }
                     guard let last = messages.last, case .form = last.attachment else { return }
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
                         proxy.scrollTo(last.id, anchor: .bottom)
                     }
                 }
+
             }
         }
     }
