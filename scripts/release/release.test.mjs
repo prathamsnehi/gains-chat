@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { generateKeyPairSync, verify } from 'node:crypto';
-import { canReuse, readyVersion, token, verifyWorkflow } from './apple.mjs';
+import { canReuse, readyVersion, token, verifyCommit, verifyWorkflow } from './apple.mjs';
 import { checkPR, repo, rollbackTarget } from './github.mjs';
 
 const sha = 'a'.repeat(40);
@@ -29,6 +29,17 @@ test('reject a public distribution workflow or an automatic release trigger', ()
   assert.throws(() => verifyWorkflow({ ...attrs, tagStartCondition: {} }));
   action.buildDistributionAudience = 'APP_STORE_ELIGIBLE';
   assert.throws(() => verifyWorkflow(attrs));
+});
+
+test('wait for checkout to identify a queued archive and require the exact SHA before reporting success', () => {
+  for (const sourceCommit of [null, {}, { commitSha: '' }]) {
+    verifyCommit({ executionProgress: 'PENDING', sourceCommit }, sha);
+    assert.throws(() => verifyCommit({ executionProgress: 'COMPLETE', sourceCommit }, sha), /Missing/);
+  }
+  for (const executionProgress of ['PENDING', 'RUNNING', 'COMPLETE']) {
+    verifyCommit({ executionProgress, sourceCommit: { commitSha: sha } }, sha);
+    assert.throws(() => verifyCommit({ executionProgress, sourceCommit: { commitSha: old } }, sha), /Wrong/);
+  }
 });
 
 test('retries resume running and processed archives, and rebuild failed archives only on request', () => {

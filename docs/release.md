@@ -29,6 +29,11 @@ to fix a preview. Confirm tester access before announcing availability.
    of `firebase functions:secrets:set TOKENROUTER_API_KEY --project gains-chat-beta`.
    Run `scripts/release/setup-google` with the project owner's gcloud login
    (Cloud Shell works). This provisions beta-only GitHub OIDC access.
+   The CLI checks both default service accounts, even though only the Compute
+   account runs chat. Review any automatic Editor grants before delegation.
+   Before the first noninteractive deploy, ensure the beta project's
+   `us-central1` Docker repository `gcf-artifacts` has a cleanup policy.
+   The current project deletes function build images after one day.
 3. In [App Store Connect](https://appstoreconnect.apple.com/apps/6744004900)
    create the internal group **Personal**, add yourself, and accept the invitation.
    Connect Xcode Cloud to the repository in Xcode. Use the existing app record.

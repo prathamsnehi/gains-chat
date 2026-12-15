@@ -86,6 +86,13 @@ export function readyVersion(page, groupID) {
   if (state === 'IN_BETA_TESTING' && assigned && marketing) return marketing + ' (' + version + ')';
 }
 
+export function verifyCommit(attributes, expected) {
+  // Apple may return an empty commitSha until checkout resolves the tag.
+  const actual = attributes.sourceCommit?.commitSha;
+  if (actual && actual !== expected) throw Error('Wrong Xcode Cloud commit');
+  if (!actual && attributes.executionProgress === 'COMPLETE') throw Error('Missing Xcode Cloud commit');
+}
+
 export function canReuse(run, mode) {
   if (!run) return false;
   if (run.attributes.executionProgress !== 'COMPLETE') return true;
@@ -99,7 +106,13 @@ async function deliver() {
   const { workflow, repo, group } = await settings();
   const sha = env.RELEASE_SHA;
   const runs = '/v1/ciWorkflows/' + workflow.id + '/buildRuns?sort=-number&limit=100';
-  const latest = (await request(runs)).data[0];
+  // Do not start a duplicate archive while the previous run's SHA is unresolved.
+  let latest = (await request(runs)).data[0];
+  for (let n = 0; latest && latest.attributes.executionProgress !== 'COMPLETE' &&
+      !latest.attributes.sourceCommit?.commitSha && n < 12; n++) {
+    await sleep(10000);
+    latest = (await request(runs)).data[0];
+  }
   if (latest && latest.attributes.executionProgress !== 'COMPLETE' &&
       latest.attributes.sourceCommit?.commitSha !== sha) throw Error('A different beta is still building');
   if (process.argv[2] === 'check') return;
@@ -125,10 +138,9 @@ async function deliver() {
   console.log('Xcode Cloud run ' + run.id + ' for ' + sha);
   for (let tries = 0; tries < 180; tries++) {
     const { data: { attributes: a } } = await request(path);
-    if (a.sourceCommit && a.sourceCommit.commitSha !== sha) throw Error('Wrong Xcode Cloud commit');
+    verifyCommit(a, sha);
     if (a.executionProgress === 'COMPLETE') {
       if (a.completionStatus !== 'SUCCEEDED') throw Error('Xcode Cloud ' + a.completionStatus);
-      if (!a.sourceCommit) throw Error('Missing Xcode Cloud commit');
       const builds = await request(path + '/builds?filter[app]=' + app +
         '&include=betaGroups,buildBetaDetail,preReleaseVersion');
       const version = readyVersion(builds, group.id);
