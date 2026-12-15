@@ -181,8 +181,14 @@ final class WorkoutNavigationTests: XCTestCase {
             let remove = app.buttons[title]
             let cancel = app.buttons["Cancel"]
             XCTAssertTrue(remove.waitForExistence(timeout: 5))
-            XCTAssertTrue(cancel.isHittable)
-            XCTAssertTrue(remove.isHittable)
+            // The two-set preview can extend below the visible chat when the keyboard is open.
+            if !remove.isHittable {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+            }
+            XCTAssertTrue(cancel.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertTrue(remove.wait(for: \.isHittable, toEqual: true, timeout: 5))
             XCTAssertEqual(cancel.frame.midY, remove.frame.midY, accuracy: 1)
             XCTAssertLessThan(cancel.frame.maxX, remove.frame.minX)
             XCTAssertGreaterThanOrEqual(cancel.frame.height, 44)
