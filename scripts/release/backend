@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+[[ "$(git rev-parse "refs/tags/testflight-$RELEASE_SHA")" == "$RELEASE_SHA" ]]
+revision=$(git rev-parse "$RELEASE_SHA:functions")
+endpoint=https://us-central1-gains-chat-beta.cloudfunctions.net/chat
+
+# Reject an unverified caller before it can trigger a paid model request.
+healthy() {
+    local headers
+    headers=$(curl --max-time 15 -sS -D - -o /dev/null -X POST "$endpoint" | tr -d '\r') || return 1
+    grep -qE '^HTTP/[^ ]+ 401' <<< "$headers" &&
+        grep -iqx "x-beta-revision: $revision" <<< "$headers"
+}
+if [[ "$1" == check ]]; then
+    healthy
+    exit
+fi
+[[ "$1" == deploy ]]
+# Keep deployment config and scripts on main. Evaluate only the candidate function
+# in this separate beta-only job. No Apple key or repository write token here.
+stage=$(mktemp -d)
+cp firebase.json "$stage/"
+git archive "$RELEASE_SHA" functions | tar -x -C "$stage"
+cd "$stage"
+if find functions -type l -print -quit | grep -q .; then exit 1; fi
+printf 'BETA_REVISION=%s\n' "$revision" > functions/.env.gains-chat-beta
+npm ci --prefix functions --ignore-scripts
+npx --yes firebase-tools@15.37.0 deploy --project gains-chat-beta --only functions:chat --non-interactive
+for attempt in {1..12}; do
+    if healthy; then exit 0; fi
+    sleep 5
+done
+echo "::error::Beta function did not return the expected App Check challenge and revision"
+exit 1
