@@ -1,0 +1,106 @@
+name: Internal TestFlight
+run-name: TestFlight ${{ inputs.mode }} ${{ inputs.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit SHA
+        required: true
+        type: string
+      pr:
+        description: Open PR number (omit on rollback)
+        type: string
+      mode:
+        description: Release operation
+        type: choice
+        required: true
+        default: release
+        options: [release, retry, rollback]
+
+permissions:
+  contents: read
+concurrency:
+  group: gains-internal-testflight
+  cancel-in-progress: false
+env:
+  RELEASE_SHA: ${{ inputs.sha }}
+  MODE: ${{ inputs.mode }}
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: testflight
+    permissions:
+      actions: read
+      pull-requests: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require completed account setup
+        env:
+          READY: ${{ vars.BETA_READY }}
+        run: |
+          test "$READY" = true || { echo "::error::Complete docs/release.md before enabling BETA_READY"; exit 1; }
+      - name: Verify manual internal distribution and tester group
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: node scripts/release/apple.mjs check
+      - name: Check PR and tests, then pin the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: node scripts/release/gate.mjs
+
+  backend:
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: testflight
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Check deployed beta revision
+        id: revision
+        run: |
+          if ! scripts/release/backend check; then echo 'deploy=yes' >> "$GITHUB_OUTPUT"; fi
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        if: steps.revision.outputs.deploy == 'yes'
+        with:
+          project_id: gains-chat-beta
+          workload_identity_provider: projects/27482538556/locations/global/workloadIdentityPools/github/providers/testflight
+          service_account: testflight@gains-chat-beta.iam.gserviceaccount.com
+      - name: Deploy only beta chat and verify App Check
+        if: steps.revision.outputs.deploy == 'yes'
+        run: scripts/release/backend deploy
+
+  deliver:
+    needs: backend
+    runs-on: ubuntu-24.04
+    environment: testflight
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Archive, upload, and confirm tester access
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: node scripts/release/apple.mjs
