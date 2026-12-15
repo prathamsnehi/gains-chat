@@ -11,7 +11,13 @@ if (beta) initializeApp();
 
 const key = defineSecret("TOKENROUTER_API_KEY");
 
-exports.chat = onRequest({region:chatOptions.region, timeoutSeconds:60, secrets:[key]}, async (req,res) => {
+exports.chat = onRequest({
+  region: chatOptions.region,
+  timeoutSeconds: 60,
+  secrets: [key],
+  // The internal beta serves a single tester. Keep production scaling unchanged.
+  ...(beta ? {minInstances: 0, maxInstances: 1, concurrency: 2} : {}),
+}, async (req,res) => {
   if (beta) {
     // A content fingerprint lets the release job skip unchanged deployments.
     res.set("X-Beta-Revision", process.env.BETA_REVISION || "unknown");
