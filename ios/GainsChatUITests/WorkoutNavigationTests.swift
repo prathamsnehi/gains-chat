@@ -33,6 +33,7 @@ final class WorkoutNavigationTests: XCTestCase {
     func testShortTurnsStackUntilTheTranscriptFills() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]
+        app.launchEnvironment["GAINS_UI_TEST_STORE"] = "GainsChatUITest-\(UUID().uuidString)"
         app.launch()
 
         let draft = app.descendants(matching: .any).matching(identifier: "chatDraft").firstMatch
@@ -60,7 +61,9 @@ final class WorkoutNavigationTests: XCTestCase {
                     XCTAssertTrue(previous.isHittable)
                     stacked = true
                 } else {
-                    XCTAssertEqual(y, top, accuracy: 3)
+                    // A lifted same-day turn can retain the 8-point separator at the scroll limit.
+                    XCTAssertGreaterThanOrEqual(y, top - 1)
+                    XCTAssertLessThanOrEqual(y, top + 8 + 1)
                     lifted = true
                 }
             }
@@ -229,7 +232,13 @@ final class WorkoutNavigationTests: XCTestCase {
     }
 
     @MainActor
-    func testLoggedSetIsReachableFromLog() {
+    func testLoggedSetIsReachableFromLog() throws {
+        // The sidebar keeps other navigation stacks alive, including matching exercise rows.
+        func visible(_ query: XCUIElementQuery) throws -> XCUIElement {
+            XCTAssertTrue(query.firstMatch.waitForExistence(timeout: 5))
+            return try XCTUnwrap(query.allElementsBoundByIndex.first(where: { $0.isHittable }))
+        }
+
         let app = XCUIApplication()
         let exercise = "Barbell Bench Press " + String(UUID().uuidString.prefix(6))
         launch(app, sets: [(exercise, 155, 5)], prompt: "bp 155 5")
@@ -242,58 +251,61 @@ final class WorkoutNavigationTests: XCTestCase {
         XCTAssertFalse(app.tabBars.firstMatch.exists)
         draft.tap()
         draft.typeText("draft to keep")
-        let menu = app.buttons["Open navigation"]
-        menu.tap()
+        let menu = app.buttons.matching(identifier: "Open navigation")
+        try visible(menu).tap()
         XCTAssertTrue(app.buttons["sidebar.chat"].isSelected)
         app.buttons["Close navigation"].tap()
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        menu.tap()
+        XCTAssertTrue(menu.firstMatch.waitForExistence(timeout: 5))
+        try visible(menu).tap()
         app.buttons["sidebar.logs"].tap()
-        let bench = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", exercise)).firstMatch
-        XCTAssertTrue(bench.waitForExistence(timeout: 5))
-        bench.tap()
+        let bench = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", exercise))
+        try visible(bench).tap()
         let history = app.staticTexts["History"]
         XCTAssertTrue(history.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Estimated 1RM"].exists)
-        let exerciseBar = app.navigationBars[exercise]
+        XCTAssertTrue(history.isHittable)
+        let estimate = app.staticTexts["Estimated 1RM"].firstMatch
+        XCTAssertFalse(estimate.exists && estimate.isHittable)
+        let exerciseBar = app.navigationBars.matching(identifier: exercise)
         exerciseBar.buttons["Edit"].tap()
         XCTAssertTrue(exerciseBar.buttons["Done"].exists)
         exerciseBar.buttons["Done"].tap()
         app.buttons["View Progress"].tap()
-        XCTAssertTrue(app.staticTexts["Estimated 1RM"].waitForExistence(timeout: 5))
-        XCTAssertTrue(exerciseBar.exists)
-        XCTAssertFalse(history.exists)
+        XCTAssertTrue(estimate.waitForExistence(timeout: 5))
+        XCTAssertTrue(estimate.isHittable)
+        XCTAssertTrue(exerciseBar.firstMatch.exists)
+        XCTAssertFalse(history.exists && history.isHittable)
         XCTAssertTrue(app.buttons["3M"].isSelected)
         app.buttons["1M"].tap()
-        exerciseBar.buttons["Progress"].tap()
+        try visible(exerciseBar.buttons.matching(identifier: "Progress")).tap()
         XCTAssertTrue(app.navigationBars["Progress"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Last 5 sessions"].exists)
         XCTAssertFalse(app.buttons["1M"].exists)
-        XCTAssertTrue(bench.waitForExistence(timeout: 5))
-        bench.tap()
-        XCTAssertTrue(exerciseBar.waitForExistence(timeout: 5))
+        try visible(bench).tap()
+        XCTAssertTrue(exerciseBar.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["1M"].isSelected)
-        menu.tap()
+        try visible(menu).tap()
         XCTAssertTrue(app.buttons["sidebar.progress"].isSelected)
         app.buttons["sidebar.logs"].tap()
         XCTAssertTrue(history.waitForExistence(timeout: 5))
-        menu.tap()
+        XCTAssertTrue(history.isHittable)
+        try visible(menu).tap()
         XCTAssertTrue(app.buttons["sidebar.logs"].isSelected)
         app.buttons["sidebar.settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].exists)
-        menu.tap()
+        try visible(menu).tap()
         app.buttons["sidebar.chat"].tap()
         XCTAssertEqual(draft.value as? String, "draft to keep")
-        menu.tap()
+        try visible(menu).tap()
         app.buttons["sidebar.progress"].tap()
-        XCTAssertTrue(exerciseBar.waitForExistence(timeout: 5))
+        XCTAssertTrue(exerciseBar.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["1M"].isSelected)
-        menu.tap()
+        try visible(menu).tap()
         app.buttons["sidebar.logs"].tap()
         XCTAssertTrue(history.waitForExistence(timeout: 5))
-        exerciseBar.buttons["Log"].tap()
+        XCTAssertTrue(history.isHittable)
+        try visible(exerciseBar.buttons.matching(identifier: "Log")).tap()
         XCTAssertTrue(app.searchFields["Search exercises"].waitForExistence(timeout: 5))
-        menu.tap()
+        try visible(menu).tap()
         app.buttons["sidebar.chat"].tap()
         XCTAssertTrue(app.staticTexts["bp 155 5"].firstMatch.exists)
     }
@@ -305,6 +317,7 @@ final class WorkoutNavigationTests: XCTestCase {
             fixtures[prompt ?? "\(exercise) \(weight) \(reps)"] = ["exercise": exercise, "weight": weight, "reps": reps]
         }
         app.launchArguments = ["--workout-ui-test"]
+        app.launchEnvironment["GAINS_UI_TEST_STORE"] = "GainsChatUITest-\(UUID().uuidString)"
         app.launchEnvironment["GAINS_UI_TEST_SETS"] = String(decoding: try! JSONSerialization.data(withJSONObject: fixtures), as: UTF8.self)
         app.launch()
     }
