@@ -7,13 +7,19 @@ struct RootNavigationView: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 24
+    @Namespace private var sectionSelection
     @StateObject private var training: TrainingStore
     @StateObject private var chat: ChatStore
     @State private var section = AppSection.chat
+    @State private var progressPath: [ExerciseRoute] = []
     @State private var sidebarOpen = false
     @State private var sidebarProgress: CGFloat = 0
+    @State private var sidebarButtonCenter: CGPoint?
     @State private var sidebarDragPhase = SidebarDragPhase.idle
+    @State private var crossedDragThreshold = false
     @GestureState private var sidebarDragActive = false
     @AccessibilityFocusState private var sidebarHeadingFocused: Bool
 
@@ -26,21 +32,32 @@ struct RootNavigationView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let width = min(geometry.size.width * 0.86, 340)
+            let width = min(geometry.size.width * 0.80, AppMetrics.drawerMaxWidth)
+            let clamped = min(1, max(0, sidebarProgress))
             ZStack(alignment: .leading) {
                 sidebar
                     .frame(width: width)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .background(AppPalette.surface.ignoresSafeArea(edges: .vertical))
-                    .offset(x: -sidebarDirection * width * 0.15 * (1 - sidebarProgress))
+                    .background {
+                        SidebarBackdrop(isVisible: sidebarOpen || sidebarDragPhase == .tracking, progress: clamped)
+                            .ignoresSafeArea(edges: .vertical)
+                    }
+                    .opacity(reduceMotion ? (sidebarOpen ? 1 : 0) : (0.45 + 0.55 * clamped))
+                    .offset(x: reduceMotion ? 0 : -sidebarDirection * width * 0.14 * (1 - clamped))
                     .allowsHitTesting(sidebarOpen)
                     .accessibilityHidden(!sidebarOpen)
 
-                foreground
+                foreground(progress: clamped)
                     .offset(x: sidebarDirection * width * sidebarProgress)
+
+                if sidebarOpen, let center = sidebarButtonCenter {
+                    // The toolbar reports its screen position, including the drawer offset.
+                    let origin = geometry.frame(in: .global).origin
+                    closeSidebarButton.position(x: center.x - origin.x, y: center.y - origin.y)
+                }
             }
             .background(AppPalette.surface.ignoresSafeArea())
-            // Native back gestures retain the leading edge in Logs and Settings.
+            // Only Chat uses the leading edge to open the sidebar.
             .simultaneousGesture(
                 sidebarDrag(containerWidth: geometry.size.width, sidebarWidth: width),
                 including: !reduceMotion && (sidebarOpen || section == .chat) ? .all : .subviews
@@ -54,76 +71,108 @@ struct RootNavigationView: View {
         }
     }
 
-    private var foreground: some View {
+    private func foreground(progress: CGFloat) -> some View {
         ZStack {
             ChatView(chat: chat, training: training, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .chat))
-            LogsView(training: training, openChat: { select(.chat) }, ask: askAboutLift, openSidebar: openSidebar)
+            LogsView(training: training, openChat: { select(.chat) }, ask: askAboutLift,
+                     openProgress: openProgress, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .logs))
+            ProgressOverview(training: training, path: $progressPath, openChat: { select(.chat) }, openSidebar: openSidebar)
+                .modifier(SectionVisibility(active: section == .progress))
             SettingsView(training: training, chat: chat, openSidebar: openSidebar)
                 .modifier(SectionVisibility(active: section == .settings))
         }
+        .environment(\.sidebarToolbar, SidebarToolbarContext(isOpen: sidebarOpen) { sidebarButtonCenter = $0 })
         .background(AppPalette.canvas.ignoresSafeArea())
         .allowsHitTesting(!sidebarOpen)
         .accessibilityHidden(sidebarOpen)
         .overlay {
-            Color.black.opacity(0.32 * sidebarProgress)
+            AppPalette.scrim
+                .opacity(Double(progress))
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { setSidebar(open: false) }
                 .allowsHitTesting(sidebarOpen)
                 .accessibilityHidden(true)
         }
+        .overlay(alignment: .leading) {
+            if progress > 0.01, colorScheme == .dark {
+                Rectangle()
+                    .fill(Color.white.opacity(0.14 * Double(progress)))
+                    .frame(width: 0.75)
+                    .ignoresSafeArea(edges: .vertical)
+                    .allowsHitTesting(false)
+            }
+        }
+        .shadow(
+            color: colorScheme == .dark ? .black.opacity(0.22 * Double(progress)) : .clear,
+            radius: 22,
+            x: -sidebarDirection * 8
+        )
+    }
+
+    private var closeSidebarButton: some View {
+        Button(action: { setSidebar(open: false) }) {
+            Label("Close navigation", systemImage: "xmark")
+                .labelStyle(.iconOnly)
+                .font(.subheadline)
+                .foregroundStyle(AppPalette.accent)
+                .frame(width: AppMetrics.minimumTap, height: AppMetrics.minimumTap)
+                .contentShape(Circle())
+        }
+        .buttonStyle(TactileButtonStyle(pressedScale: 0.94))
+        .accessibilityAction(.escape) { setSidebar(open: false) }
     }
 
     private var sidebar: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Gains Chat")
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($sidebarHeadingFocused)
-                    Spacer()
-                    Button(action: { setSidebar(open: false) }) {
-                        Image(systemName: "xmark")
-                            .frame(width: 44, height: 44)
-                            .background(AppPalette.canvas, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close navigation")
-                }
-                .padding(.bottom, 12)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Gains Chat")
+                    .font(.title2.bold())
+                    .frame(minHeight: AppMetrics.minimumTap)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($sidebarHeadingFocused)
+                    .padding(.bottom, 10)
 
                 ForEach(AppSection.allCases, id: \.self) { destination in
+                    let selected = section == destination
                     Button(action: { select(destination) }) {
                         HStack(spacing: 14) {
-                            Image(systemName: destination.icon)
-                                .frame(width: 24)
+                            Image(systemName: selected ? destination.selectedIcon : destination.icon)
+                                .font(.body.weight(selected ? .semibold : .regular))
+                                .foregroundStyle(selected ? AppPalette.accent : .secondary)
+                                .frame(width: iconWidth)
                                 .accessibilityHidden(true)
                             Text(destination.title)
+                                .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.85))
                             Spacer(minLength: 8)
-                            if section == destination {
-                                Image(systemName: "checkmark")
-                                    .accessibilityHidden(true)
-                            }
                         }
-                        .font(.body.weight(section == destination ? .semibold : .regular))
+                        .font(.body.weight(selected ? .semibold : .regular))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
                         .frame(minHeight: 48)
-                        .background(section == destination ? AppPalette.accent.opacity(0.15) : .clear,
-                                    in: RoundedRectangle(cornerRadius: 14))
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: AppMetrics.rowRadius, style: .continuous)
+                                    .fill(AppPalette.accentTint)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: AppMetrics.rowRadius, style: .continuous)
+                                            .strokeBorder(AppPalette.accentBorder, lineWidth: 0.5)
+                                    )
+                                    .matchedGeometryEffect(id: "activeSection", in: sectionSelection)
+                            }
+                        }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(section == destination ? .isSelected : [])
+                    .buttonStyle(TactileButtonStyle())
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                     .accessibilityIdentifier("sidebar.\(destination)")
                 }
             }
-            .padding(16)
+            .padding(AppMetrics.inset)
         }
-        .accessibilityAddTraits(.isModal)
+        .scrollBounceBehavior(.basedOnSize)
         .accessibilityAction(.escape) { setSidebar(open: false) }
     }
 
@@ -142,9 +191,25 @@ struct RootNavigationView: View {
                     let horizontal = abs(travel) > abs(value.translation.height) * 1.5
                     let headsTowardTarget = sidebarOpen ? travel < 0 : startsAtEdge && travel > 0
                     sidebarDragPhase = horizontal && headsTowardTarget ? .tracking : .ignored
+                    if sidebarDragPhase == .tracking && !sidebarOpen {
+                        resignInput()
+                        crossedDragThreshold = false
+                    }
                 }
                 guard sidebarDragPhase == .tracking else { return }
-                sidebarProgress = min(1, max(0, dragProgress(travel: travel, sidebarWidth: sidebarWidth)))
+                let raw = dragProgress(travel: travel, sidebarWidth: sidebarWidth)
+                let elastic: CGFloat
+                if raw > 1 {
+                    elastic = 1 + 0.045 * CGFloat(tanh(Double(raw - 1) * 2.5))
+                } else {
+                    elastic = max(0, raw)
+                }
+                sidebarProgress = elastic
+                let pastMid = raw >= 0.5
+                if pastMid != crossedDragThreshold {
+                    crossedDragThreshold = pastMid
+                    Haptics.selection()
+                }
             }
             .onEnded { value in
                 guard sidebarDragPhase == .tracking else {
@@ -167,21 +232,45 @@ struct RootNavigationView: View {
         return true
     }
 
+    private func openProgress(_ route: ExerciseRoute) {
+        progressPath = [route]
+        select(.progress)
+    }
+
     private func select(_ destination: AppSection) {
-        section = destination
+        if destination == section {
+            setSidebar(open: false)
+            return
+        }
+        Haptics.selection()
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.14) : .easeOut(duration: 0.16)) {
+            section = destination
+        }
         setSidebar(open: false)
     }
 
     private func setSidebar(open: Bool) {
+        let changed = open != sidebarOpen
         if open && !sidebarOpen {
-            // Resign the active input while preserving its draft or search query.
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            resignInput()
         }
         sidebarOpen = open
         sidebarDragPhase = .idle
-        withAnimation(reduceMotion ? nil : .interactiveSpring(response: 0.30, dampingFraction: 0.94, blendDuration: 0)) {
+        crossedDragThreshold = open
+        if changed && open {
+            Haptics.impact(.soft, intensity: 0.5)
+        }
+        let animation: Animation = reduceMotion
+            ? .easeInOut(duration: 0.18)
+            : .interactiveSpring(response: 0.28, dampingFraction: 0.88, blendDuration: 0)
+        withAnimation(animation) {
             sidebarProgress = open ? 1 : 0
         }
+    }
+
+    private func resignInput() {
+        // Resign the active input while preserving its draft or search query.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
@@ -191,20 +280,11 @@ private struct SectionVisibility: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .environment(\.isSectionActive, active)
             .opacity(active ? 1 : 0)
             .allowsHitTesting(active)
             .accessibilityHidden(!active)
             .zIndex(active ? 1 : 0)
-    }
-}
-
-struct SidebarButton: ToolbarContent {
-    var action: () -> Void
-
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarLeading) {
-            Button("Open navigation", systemImage: "sidebar.left", action: action)
-        }
     }
 }
 

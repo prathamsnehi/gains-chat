@@ -18,6 +18,13 @@ fails, the new beta backend stays live. Re-run the last successful tag from
 the matching PR or restore its function source in a fix. Never deploy production
 to fix a preview. Confirm tester access before announcing availability.
 
+Beta chat scales to zero when idle and requests a maximum of one instance
+with two concurrent requests. A burst can queue or fail. These settings reduce
+cost exposure without guaranteeing a maximum bill. The project budget sends
+alerts. A [Functions spend cap](https://firebase.google.com/docs/projects/billing/spend-caps)
+can pause service, but enforcement can lag. Build, storage and TokenRouter
+costs fall outside that pause. Check the dedicated key's budget separately.
+
 ## Choosing the app version
 
 The agent chooses one bump for the combined changes since the last successful

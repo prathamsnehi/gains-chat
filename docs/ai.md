@@ -1,11 +1,20 @@
 # Logging and questions
 
-Logging does not call the network.
+The composer sends each message as written to the agent. The model interprets questions, conversational requests and workout shorthand such as `bp 155 5`. It can look up exercise aliases, ask which set to keep, or propose a change. Chat requires a connection to the agent.
 
-`bp 155 5` is Barbell Bench Press, 155 lb, 5 reps. Leaving out `db` means barbell for bench, squat, deadlift, row, overhead press, and curl. `incline dumbbell press 55s 6 reps` is Incline Dumbbell Bench Press, 55 lb, 6 reps. `close grip bench 135 7 reps` is its own Close-Grip Barbell Bench Press. `bicep curls 32.5s 6.5 reps` keeps the half rep. `mid back row 110 8` is not looked up in a catalog: the phone names it Mid Back Row and remembers that spelling. The next `mid back rows` hits the same exercise. A name the lexicon has never seen still becomes an exercise, as long as the line has a weight and a rep count.
+The exercise-page question field has read-only access. In the main composer, the model uses lookup tools for questions and selects a logging tool for clear, complete requests to record a new set. The phone validates and saves new sets immediately. Corrections, deletions, bodyweight readings and Undo require a tap. Exercise creation uses an approval form. Recent chat supplies record references, and the phone rechecks snapshots at confirmation time.
 
-The Core ML file is a 256-bucket character trigram classifier trained by `ios/train_intent.py`. It is a few kilobytes. The same weights ship in `IntentWeights.swift` so the router can be tested without Core ML. The app prefers the compiled model and uses those weights if the model cannot be loaded. The model only answers log versus question. It is trained on shorthand, full names, typos, and invented names so the shape of a log is familiar, and it never has to know which exercises exist on the phone.
+## Request and response
 
-A question such as "what was the last weight I did on bp" sends the matching local lifts to `https://gains-chat.web.app/chat`. The same path is used by the field on an exercise page, which sends the exercise name with the question and does not try to log it. The first question asks for permission in the composer. Later questions can be stopped while a reply is still arriving. The iOS app links Firebase only for App Check. Release builds use App Attest and send the token in `X-Firebase-AppCheck`. Debug builds do not request a token.
+The iOS client posts to the Firebase HTTPS function configured in Info.plist. Debug builds omit App Check. Release builds request a token through App Attest. The function currently accepts requests without a token.
 
-The function calls `https://api.tokenrouter.com/v1/chat/completions`. That is TokenRouter, not OpenRouter. The model id defaults to `openai/gpt-5-mini` and is the Firebase parameter `TOKENROUTER_MODEL`. The key is the Firebase secret `TOKENROUTER_API_KEY`. The prompt may only use the supplied records, says when none match, and must not claim a set was logged.
+- Online turns use TokenRouter Responses with streaming, sequential tools and storage disabled. Version 3 selects tools available to the composer, the read-only entry point, or the continuation after exercise creation. Earlier clients retain their tool schemas. The phone verifies tool names, arguments, record IDs and approval locally.
+- Context includes up to six recent user turns, bounded earlier actions and current record references. The phone excludes legacy local-only turns. History is newest first. Same-day numbers count from the earliest entry. Exercise and set lookups page by offset.
+- A form can create an exercise and return its ID for the pending log. Stop and Cancel release the waiting request. Only completed output enters the transcript. Retry keeps the original permissions and becomes read-only once the workout change is committed.
+- Automatic summaries use the separate read-only Chat Completions route with measurements from up to five top sets. They never have access to tools.
+
+## Recovery
+
+The phone saves a proposed or pending action on a local chat line, then commits the workout changes in a single Core Data save and updates the same line with the outcome. A pending line after relaunch is reconciled against the stored records. Conflicts require review. Undo checks the current records against the saved snapshots, including all members of a group. Only workout data syncs through CloudKit.
+
+The Cloud Function has no direct write access to the workout database. The provider key stays in the Firebase secret TOKENROUTER_API_KEY. Debug tool diagnostics record names, outcomes and elapsed time without arguments or conversation text.

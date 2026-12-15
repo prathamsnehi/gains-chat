@@ -10,6 +10,12 @@ public struct LiftRecord: Codable, Equatable, Identifiable, Sendable {
     public var performedAt: Date
     public var bodyweightSnapshot: Double?
 
+    public var hasValidLoadAndReps: Bool {
+        let load = LiftLoad.effective(weight: weight, snapshot: bodyweightSnapshot)
+        return (bodyweightSnapshot.map { $0.isFinite && $0 > 0 } ?? true)
+            && load.isFinite && load > 0 && reps > 0 && reps <= 100
+    }
+
     public init(
         id: String,
         exerciseID: String,

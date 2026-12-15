@@ -92,8 +92,13 @@ fragment float4 voice_spectrum_fragment(SpectrumVaryings in [[stage_in]],
         }
     }
     inputRows = 8.2 * (1.0 - exp(-inputRows / 6.5));
-    float voiceCrest = bell(x - 0.5 - 0.06 * sin(time * 4.0), 0.19);
-    inputRows += u.motion.w * voiceCrest * (5.0 + 2.0 * cos(15.0 * x - time * 7.0));
+    float voiceWindow = smoothstep(0.14, 0.26, x) * (1.0 - smoothstep(0.74, 0.86, x));
+    float lobeLeft = bell(x - (0.31 + 0.03 * sin(time * 3.4)), 0.12) * (0.72 + 0.28 * sin(time * 5.2 + 1.1));
+    float lobeCenter = bell(x - (0.50 + 0.04 * sin(time * 4.1)), 0.15) * (0.85 + 0.15 * cos(time * 6.3));
+    float lobeRight = bell(x - (0.69 - 0.03 * cos(time * 3.7)), 0.12) * (0.72 + 0.28 * sin(time * 4.8 + 2.4));
+    float voiceCrest = voiceWindow * (lobeLeft + 1.15 * lobeCenter + lobeRight);
+    float voiceHarmonic = 4.2 + 1.6 * cos(14.0 * x - time * 6.8) + 0.9 * sin(23.0 * x + time * 4.9);
+    inputRows += u.motion.w * voiceCrest * voiceHarmonic;
     float inputInk = smoothstep(-1.3, 2.4, inputRows - row) * saturate(inputRows * 0.7);
 
     float density = max(responseInk, inputInk * (1.0 - wall));

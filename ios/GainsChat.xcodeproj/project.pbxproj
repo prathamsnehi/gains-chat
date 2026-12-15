@@ -11,10 +11,12 @@
         D10000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = GainsChatTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
         D20000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = GainsChatUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
         D10000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatTests/WorkoutFlowTests.swift; sourceTree = SOURCE_ROOT; };
+        F20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatTests/SetAnalysisTests.swift; sourceTree = SOURCE_ROOT; };
         D20000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatUITests/WorkoutNavigationTests.swift; sourceTree = SOURCE_ROOT; };
         D10000000000000000000004 = {isa = PBXBuildFile; fileRef = D10000000000000000000003; };
+        F20000000000000000000002 = {isa = PBXBuildFile; fileRef = F20000000000000000000001; };
         D20000000000000000000004 = {isa = PBXBuildFile; fileRef = D20000000000000000000003; };
-        D10000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D10000000000000000000004,); runOnlyForDeploymentPostprocessing = 0; };
+        D10000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D10000000000000000000004, F20000000000000000000002, AB0000000000000000000021,); runOnlyForDeploymentPostprocessing = 0; };
         D20000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D20000000000000000000004,); runOnlyForDeploymentPostprocessing = 0; };
         D10000000000000000000007 = {isa = PBXTargetDependency; target = A10000000000000000000042; targetProxy = D10000000000000000000008; };
         D20000000000000000000007 = {isa = PBXTargetDependency; target = A10000000000000000000042; targetProxy = D20000000000000000000008; };
@@ -30,12 +32,18 @@
         D20000000000000000000011 = {isa = XCBuildConfiguration; name = Beta; buildSettings = {GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = GainsChat; PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 6.0; DEVELOPMENT_TEAM = T296YJXC87; }; };
 
 
+        AB0000000000000000000020 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatTests/ToolFlowTests.swift; sourceTree = SOURCE_ROOT; };
+        AB0000000000000000000021 = {isa = PBXBuildFile; fileRef = AB0000000000000000000020; };
 /* Begin PBXBuildFile section */
 		A100000000000000000000A0 /* BodyweightLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A1 /* BodyweightLogView.swift */; };
 		A1000000000000000000001C /* AppCheckController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* AppCheckController.swift */; };
 		A1000000000000000000001D /* AppMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* AppMetrics.swift */; };
 		A1000000000000000000001E /* AppSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* AppSection.swift */; };
 		A1000000000000000000001F /* ChatClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* ChatClient.swift */; };
+		AB0000000000000000000010 /* WorkoutChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000000 /* WorkoutChange.swift */; };
+		AB0000000000000000000011 /* WorkoutTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000001 /* WorkoutTool.swift */; };
+		AB0000000000000000000012 /* ChatContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000002 /* ChatContext.swift */; };
+		AB0000000000000000000013 /* ChangePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000003 /* ChangePreview.swift */; };
 		A10000000000000000000020 /* ChatMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* ChatMessage.swift */; };
 		A10000000000000000000021 /* ChatMessageRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* ChatMessageRow.swift */; };
 		A10000000000000000000022 /* ChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* ChatStore.swift */; };
@@ -49,10 +57,17 @@
 		C10000000000000000000006 /* AsciiPulseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000005 /* AsciiPulseView.swift */; };
 		C10000000000000000000008 /* AsciiPulseStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000007 /* AsciiPulseStyle.swift */; };
 		C1000000000000000000000A /* LoggedSetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000009 /* LoggedSetCard.swift */; };
+		F10000000000000000000011 /* SetAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* SetAnalysis.swift */; };
+		F10000000000000000000012 /* SetAnalysisBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* SetAnalysisBuilder.swift */; };
+		F10000000000000000000013 /* SessionOutlineChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* SessionOutlineChart.swift */; };
+		F10000000000000000000016 /* SetAnalysisBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* SetAnalysisBoard.swift */; };
 		A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* CoreMLIntentScorer.swift */; };
 		A10000000000000000000026 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* EmptyStateView.swift */; };
+		AC46B7259A5D4485A7349A11 /* ExerciseSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC46B7259A5D4485A7349A01 /* ExerciseSearch.swift */; };
+		AC46B7259A5D4485A7349A10 /* ExerciseEmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC46B7259A5D4485A7349A00 /* ExerciseEmptyState.swift */; };
 		A10000000000000000000027 /* GainsChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* GainsChatApp.swift */; };
 		A10000000000000000000085 /* ChartRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000084 /* ChartRange.swift */; };
+		B78BB5B6C96B4392BB09772A /* WorkoutDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD85B210AB184233A3D08FB9 /* WorkoutDay.swift */; };
 		A10000000000000000000087 /* ChartRangePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000086 /* ChartRangePicker.swift */; };
 		A10000000000000000000089 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000088 /* ExerciseChartCard.swift */; };
 		A1000000000000000000008B /* ExerciseSetRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000008A /* ExerciseSetRow.swift */; };
@@ -61,17 +76,33 @@
 		A10000000000000000000091 /* ExerciseLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000090 /* ExerciseLogView.swift */; };
 		A10000000000000000000093 /* ExerciseRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000092 /* ExerciseRoute.swift */; };
 		A10000000000000000000095 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000094 /* SettingsView.swift */; };
+		63DC21BBBB314B0F8B2F5DA7 /* ExerciseSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A47D776F24E319970C380 /* ExerciseSettingsView.swift */; };
+		BD30A645C9D74A77AA103A11 /* ExerciseDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD30A645C9D74A77AA103A01 /* ExerciseDocument.swift */; };
+		BD30A645C9D74A77AA103A10 /* ExerciseDataButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD30A645C9D74A77AA103A00 /* ExerciseDataButtons.swift */; };
 		A10000000000000000000099 /* SettingsExerciseRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000098 /* SettingsExerciseRow.swift */; };
 		A1000000000000000000002A /* LegacyCloudReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* LegacyCloudReader.swift */; };
 		A1000000000000000000002B /* LiftEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* LiftEditorSheet.swift */; };
 		A1000000000000000000002D /* LogConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* LogConfirmation.swift */; };
 		A1000000000000000000002E /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* PersistenceController.swift */; };
 		A1000000000000000000002F /* ProgressChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* ProgressChart.swift */; };
+		5520AD4D1B8C469BB1334233 /* ExerciseProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA32401AD2A4831B035B626 /* ExerciseProgressView.swift */; };
+		EDA97E8E072D4C5EB6817985 /* TrendSparkline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A1B5B5EFCB14793B68CD172 /* TrendSparkline.swift */; };
+		1946D42C6F634D97A8BB4506 /* ExerciseTrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14BFDD21D204E51BAE1E65E /* ExerciseTrendCard.swift */; };
+		CA88C59577694D1BA9025FAB /* ProgressOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7716E5BDAED146E1A6506FE9 /* ProgressOverview.swift */; };
+		19E1320112E04D49980D2C7F /* ExerciseTrend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */; };
 		A10000000000000000000031 /* RootNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* RootNavigationView.swift */; };
+		8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */; };
+		B4E9350A644B4B3D9A037376 /* SidebarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E9350A644B4B3D9A037375 /* SidebarButton.swift */; };
+		E10000000000000000000002 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000001 /* Haptics.swift */; };
+		E10000000000000000000004 /* TactileButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000003 /* TactileButtonStyle.swift */; };
+		E10000000000000000000006 /* ChartGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000005 /* ChartGeometry.swift */; };
+		E10000000000000000000008 /* MetalPulseContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000007 /* MetalPulseContext.swift */; };
+		E1000000000000000000000A /* ExerciseDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000009 /* ExerciseDetailSheet.swift */; };
 		A10000000000000000000032 /* SyncStatusButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* SyncStatusButton.swift */; };
 		A10000000000000000000033 /* TrainingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* TrainingStore.swift */; };
 		A10000000000000000000081 /* AppPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* AppPalette.swift */; };
 		A10000000000000000000083 /* ChatTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000082 /* ChatTranscript.swift */; };
+		6CC26BE679984609877D2845 /* SentMessageBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3C6370B0BD846779360B152 /* SentMessageBubble.swift */; };
 		A10000000000000000000034 /* IntentRouter.mlmodel in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* IntentRouter.mlmodel */; };
 		A900000000000000000000B2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A900000000000000000000B1 /* Assets.xcassets */; };
 		A10000000000000000000037 /* GainsCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* GainsCore */; };
@@ -84,6 +115,10 @@
 		A10000000000000000000002 /* AppMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMetrics.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* AppSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSection.swift; sourceTree = "<group>"; };
 		A10000000000000000000004 /* ChatClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatClient.swift; sourceTree = "<group>"; };
+		AB0000000000000000000000 /* WorkoutChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutChange.swift; sourceTree = "<group>"; };
+		AB0000000000000000000001 /* WorkoutTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTool.swift; sourceTree = "<group>"; };
+		AB0000000000000000000002 /* ChatContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatContext.swift; sourceTree = "<group>"; };
+		AB0000000000000000000003 /* ChangePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangePreview.swift; sourceTree = "<group>"; };
 		A10000000000000000000005 /* ChatMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatMessage.swift; sourceTree = "<group>"; };
 		A10000000000000000000006 /* ChatMessageRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatMessageRow.swift; sourceTree = "<group>"; };
 		A10000000000000000000007 /* ChatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatStore.swift; sourceTree = "<group>"; };
@@ -97,15 +132,33 @@
 		C10000000000000000000005 /* AsciiPulseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsciiPulseView.swift; sourceTree = "<group>"; };
 		C10000000000000000000007 /* AsciiPulseStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsciiPulseStyle.swift; sourceTree = "<group>"; };
 		C10000000000000000000009 /* LoggedSetCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoggedSetCard.swift; sourceTree = "<group>"; };
+		F10000000000000000000001 /* SetAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysis.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* SetAnalysisBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysisBuilder.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* SessionOutlineChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionOutlineChart.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* SetAnalysisBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetAnalysisBoard.swift; sourceTree = "<group>"; };
 		A1000000000000000000000A /* CoreMLIntentScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLIntentScorer.swift; sourceTree = "<group>"; };
 		A1000000000000000000000B /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		AC46B7259A5D4485A7349A01 /* ExerciseSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSearch.swift; sourceTree = "<group>"; };
+		AC46B7259A5D4485A7349A00 /* ExerciseEmptyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseEmptyState.swift; sourceTree = "<group>"; };
 		A1000000000000000000000C /* GainsChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatApp.swift; sourceTree = "<group>"; };
 		A1000000000000000000000F /* LegacyCloudReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyCloudReader.swift; sourceTree = "<group>"; };
 		A10000000000000000000010 /* LiftEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftEditorSheet.swift; sourceTree = "<group>"; };
 		A10000000000000000000012 /* LogConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogConfirmation.swift; sourceTree = "<group>"; };
 		A10000000000000000000013 /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
 		A10000000000000000000014 /* ProgressChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressChart.swift; sourceTree = "<group>"; };
+		3DA32401AD2A4831B035B626 /* ExerciseProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseProgressView.swift; sourceTree = "<group>"; };
+		2A1B5B5EFCB14793B68CD172 /* TrendSparkline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendSparkline.swift; sourceTree = "<group>"; };
+		B14BFDD21D204E51BAE1E65E /* ExerciseTrendCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseTrendCard.swift; sourceTree = "<group>"; };
+		7716E5BDAED146E1A6506FE9 /* ProgressOverview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressOverview.swift; sourceTree = "<group>"; };
+		15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseTrend.swift; sourceTree = "<group>"; };
 		A10000000000000000000016 /* RootNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootNavigationView.swift; sourceTree = "<group>"; };
+		DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarBackdrop.swift; sourceTree = "<group>"; };
+		B4E9350A644B4B3D9A037375 /* SidebarButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarButton.swift; sourceTree = "<group>"; };
+		E10000000000000000000001 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		E10000000000000000000003 /* TactileButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TactileButtonStyle.swift; sourceTree = "<group>"; };
+		E10000000000000000000005 /* ChartGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartGeometry.swift; sourceTree = "<group>"; };
+		E10000000000000000000007 /* MetalPulseContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalPulseContext.swift; sourceTree = "<group>"; };
+		E10000000000000000000009 /* ExerciseDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDetailSheet.swift; sourceTree = "<group>"; };
 		A10000000000000000000017 /* SyncStatusButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusButton.swift; sourceTree = "<group>"; };
 		A10000000000000000000018 /* TrainingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000019 /* IntentRouter.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = IntentRouter.mlmodel; sourceTree = "<group>"; };
@@ -115,8 +168,10 @@
 		A10000000000000000000041 /* GainsChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GainsChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000080 /* AppPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPalette.swift; sourceTree = "<group>"; };
 		A10000000000000000000082 /* ChatTranscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatTranscript.swift; sourceTree = "<group>"; };
+		D3C6370B0BD846779360B152 /* SentMessageBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentMessageBubble.swift; sourceTree = "<group>"; };
 		A100000000000000000000A1 /* BodyweightLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyweightLogView.swift; sourceTree = "<group>"; };
 		A10000000000000000000084 /* ChartRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRange.swift; sourceTree = "<group>"; };
+		AD85B210AB184233A3D08FB9 /* WorkoutDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDay.swift; sourceTree = "<group>"; };
 		A10000000000000000000086 /* ChartRangePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRangePicker.swift; sourceTree = "<group>"; };
 		A10000000000000000000088 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
 		A1000000000000000000008A /* ExerciseSetRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSetRow.swift; sourceTree = "<group>"; };
@@ -125,6 +180,9 @@
 		A10000000000000000000090 /* ExerciseLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLogView.swift; sourceTree = "<group>"; };
 		A10000000000000000000092 /* ExerciseRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseRoute.swift; sourceTree = "<group>"; };
 		A10000000000000000000094 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		D11A47D776F24E319970C380 /* ExerciseSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSettingsView.swift; sourceTree = "<group>"; };
+		BD30A645C9D74A77AA103A01 /* ExerciseDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDocument.swift; sourceTree = "<group>"; };
+		BD30A645C9D74A77AA103A00 /* ExerciseDataButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDataButtons.swift; sourceTree = "<group>"; };
 		A10000000000000000000098 /* SettingsExerciseRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsExerciseRow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -149,8 +207,14 @@
 				A10000000000000000000080 /* AppPalette.swift */,
 				A10000000000000000000003 /* AppSection.swift */,
 				A1000000000000000000000B /* EmptyStateView.swift */,
+				AC46B7259A5D4485A7349A01 /* ExerciseSearch.swift */,
+				AC46B7259A5D4485A7349A00 /* ExerciseEmptyState.swift */,
 				A1000000000000000000000C /* GainsChatApp.swift */,
 				A10000000000000000000016 /* RootNavigationView.swift */,
+				DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */,
+				B4E9350A644B4B3D9A037375 /* SidebarButton.swift */,
+				E10000000000000000000001 /* Haptics.swift */,
+				E10000000000000000000003 /* TactileButtonStyle.swift */,
 				A10000000000000000000017 /* SyncStatusButton.swift */,
 			);
 			path = App;
@@ -160,20 +224,30 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000004 /* ChatClient.swift */,
+				AB0000000000000000000000 /* WorkoutChange.swift */,
+				AB0000000000000000000001 /* WorkoutTool.swift */,
+				AB0000000000000000000002 /* ChatContext.swift */,
+				AB0000000000000000000003 /* ChangePreview.swift */,
 				A10000000000000000000005 /* ChatMessage.swift */,
 				A10000000000000000000006 /* ChatMessageRow.swift */,
 				A10000000000000000000007 /* ChatStore.swift */,
 				A10000000000000000000082 /* ChatTranscript.swift */,
+				D3C6370B0BD846779360B152 /* SentMessageBubble.swift */,
 				A10000000000000000000008 /* ChatView.swift */,
 				A10000000000000000000009 /* ComposerBar.swift */,
 				A100000000000000000000B9 /* VoiceSpectrum.metal */,
 				A100000000000000000000B7 /* VoiceSpectrumSurface.swift */,
 				A100000000000000000000B5 /* VoiceSpectrumView.swift */,
 				C10000000000000000000001 /* AsciiPulse.metal */,
+				E10000000000000000000007 /* MetalPulseContext.swift */,
 				C10000000000000000000003 /* AsciiPulseSurface.swift */,
 				C10000000000000000000005 /* AsciiPulseView.swift */,
 				C10000000000000000000007 /* AsciiPulseStyle.swift */,
 				C10000000000000000000009 /* LoggedSetCard.swift */,
+				F10000000000000000000001 /* SetAnalysis.swift */,
+				F10000000000000000000006 /* SetAnalysisBoard.swift */,
+				F10000000000000000000002 /* SetAnalysisBuilder.swift */,
+				F10000000000000000000003 /* SessionOutlineChart.swift */,
 				A10000000000000000000012 /* LogConfirmation.swift */,
 			);
 			path = Chat;
@@ -191,6 +265,12 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000014 /* ProgressChart.swift */,
+				E10000000000000000000005 /* ChartGeometry.swift */,
+				3DA32401AD2A4831B035B626 /* ExerciseProgressView.swift */,
+				2A1B5B5EFCB14793B68CD172 /* TrendSparkline.swift */,
+				B14BFDD21D204E51BAE1E65E /* ExerciseTrendCard.swift */,
+				7716E5BDAED146E1A6506FE9 /* ProgressOverview.swift */,
+				15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */,
 			);
 			path = Progress;
 			sourceTree = "<group>";
@@ -200,6 +280,7 @@
 			children = (
 				A100000000000000000000A1 /* BodyweightLogView.swift */,
 				A10000000000000000000084 /* ChartRange.swift */,
+				AD85B210AB184233A3D08FB9 /* WorkoutDay.swift */,
 				A10000000000000000000086 /* ChartRangePicker.swift */,
 				A10000000000000000000088 /* ExerciseChartCard.swift */,
 				A10000000000000000000090 /* ExerciseLogView.swift */,
@@ -214,6 +295,10 @@
 		A10000000000000000000097 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				D11A47D776F24E319970C380 /* ExerciseSettingsView.swift */,
+				BD30A645C9D74A77AA103A01 /* ExerciseDocument.swift */,
+				BD30A645C9D74A77AA103A00 /* ExerciseDataButtons.swift */,
+				E10000000000000000000009 /* ExerciseDetailSheet.swift */,
 				A10000000000000000000098 /* SettingsExerciseRow.swift */,
 				A10000000000000000000094 /* SettingsView.swift */,
 			);
@@ -274,6 +359,7 @@
 				A1000000000000000000003E /* GainsChat */,
 				A10000000000000000000040 /* Products */,
                 D10000000000000000000003,
+                F20000000000000000000001,
                 D20000000000000000000003,
 			);
 			sourceTree = "<group>";
@@ -380,6 +466,10 @@
 				A1000000000000000000001D /* AppMetrics.swift in Sources */,
 				A1000000000000000000001E /* AppSection.swift in Sources */,
 				A1000000000000000000001F /* ChatClient.swift in Sources */,
+				AB0000000000000000000010 /* WorkoutChange.swift in Sources */,
+				AB0000000000000000000011 /* WorkoutTool.swift in Sources */,
+				AB0000000000000000000012 /* ChatContext.swift in Sources */,
+				AB0000000000000000000013 /* ChangePreview.swift in Sources */,
 				A10000000000000000000020 /* ChatMessage.swift in Sources */,
 				A10000000000000000000021 /* ChatMessageRow.swift in Sources */,
 				A10000000000000000000022 /* ChatStore.swift in Sources */,
@@ -393,12 +483,20 @@
 				C10000000000000000000006 /* AsciiPulseView.swift in Sources */,
 				C10000000000000000000008 /* AsciiPulseStyle.swift in Sources */,
 				C1000000000000000000000A /* LoggedSetCard.swift in Sources */,
+				F10000000000000000000011 /* SetAnalysis.swift in Sources */,
+				F10000000000000000000016 /* SetAnalysisBoard.swift in Sources */,
+				F10000000000000000000012 /* SetAnalysisBuilder.swift in Sources */,
+				F10000000000000000000013 /* SessionOutlineChart.swift in Sources */,
 				A10000000000000000000025 /* CoreMLIntentScorer.swift in Sources */,
 				A10000000000000000000026 /* EmptyStateView.swift in Sources */,
+				AC46B7259A5D4485A7349A11 /* ExerciseSearch.swift in Sources */,
+				AC46B7259A5D4485A7349A10 /* ExerciseEmptyState.swift in Sources */,
 				A10000000000000000000027 /* GainsChatApp.swift in Sources */,
 				A10000000000000000000081 /* AppPalette.swift in Sources */,
 				A10000000000000000000083 /* ChatTranscript.swift in Sources */,
+				6CC26BE679984609877D2845 /* SentMessageBubble.swift in Sources */,
 				A10000000000000000000085 /* ChartRange.swift in Sources */,
+				B78BB5B6C96B4392BB09772A /* WorkoutDay.swift in Sources */,
 				A10000000000000000000087 /* ChartRangePicker.swift in Sources */,
 				A10000000000000000000089 /* ExerciseChartCard.swift in Sources */,
 				A10000000000000000000091 /* ExerciseLogView.swift in Sources */,
@@ -411,9 +509,24 @@
 				A1000000000000000000002D /* LogConfirmation.swift in Sources */,
 				A1000000000000000000002E /* PersistenceController.swift in Sources */,
 				A1000000000000000000002F /* ProgressChart.swift in Sources */,
+				5520AD4D1B8C469BB1334233 /* ExerciseProgressView.swift in Sources */,
+				EDA97E8E072D4C5EB6817985 /* TrendSparkline.swift in Sources */,
+				1946D42C6F634D97A8BB4506 /* ExerciseTrendCard.swift in Sources */,
+				CA88C59577694D1BA9025FAB /* ProgressOverview.swift in Sources */,
+				19E1320112E04D49980D2C7F /* ExerciseTrend.swift in Sources */,
 				A10000000000000000000095 /* SettingsView.swift in Sources */,
+				63DC21BBBB314B0F8B2F5DA7 /* ExerciseSettingsView.swift in Sources */,
+				BD30A645C9D74A77AA103A11 /* ExerciseDocument.swift in Sources */,
+				BD30A645C9D74A77AA103A10 /* ExerciseDataButtons.swift in Sources */,
 				A10000000000000000000099 /* SettingsExerciseRow.swift in Sources */,
 				A10000000000000000000031 /* RootNavigationView.swift in Sources */,
+				8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */,
+				B4E9350A644B4B3D9A037376 /* SidebarButton.swift in Sources */,
+				E10000000000000000000002 /* Haptics.swift in Sources */,
+				E10000000000000000000004 /* TactileButtonStyle.swift in Sources */,
+				E10000000000000000000006 /* ChartGeometry.swift in Sources */,
+				E10000000000000000000008 /* MetalPulseContext.swift in Sources */,
+				E1000000000000000000000A /* ExerciseDetailSheet.swift in Sources */,
 				A10000000000000000000032 /* SyncStatusButton.swift in Sources */,
 				A10000000000000000000033 /* TrainingStore.swift in Sources */,
 			);

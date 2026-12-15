@@ -14,3 +14,11 @@ There is no preloaded exercise list. The shorthand parser expands familiar langu
 On first launch the app reads an older `GainsLocalStore/Cloud.sqlite` if it is still on the phone. `LegacyImporter` keeps lift, exercise, and alias rows and ignores goals. New writes use the new entities only.
 
 A local save does not prove the CloudKit export finished. Settings shows the iCloud account status on the page.
+
+## Exercise files
+
+Settings → Data exports a JSON file with exercise IDs, names, aliases, bodyweight settings and logged sets. Each set keeps its original unit, timestamp and any bodyweight snapshot used to calculate the load. Separate bodyweight readings, chat and app preferences stay out of the file.
+
+The importer chooses a decoder by `schemaVersion`. Version 1 accepts the migration file with `exerciseId` and ISO 8601 dates. Version 2 uses `exerciseID` and Unix timestamps in milliseconds. It records the exporting app’s `appVersion`, `buildNumber` and `exportedAt`. When the format changes, keep a decoder for each earlier version.
+
+Import validates the entire file before confirmation. A single Core Data save adds missing exercise and set IDs. Existing IDs retain their local values, and different IDs stay separate even when names match.

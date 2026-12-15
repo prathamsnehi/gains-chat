@@ -5,16 +5,19 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
     private var pipeline: MTLRenderPipelineState?
     private var commandQueue: MTLCommandQueue?
     private var origin = CACurrentMediaTime()
-    private var style: Float = -1
+    private var pulseStyle: AsciiPulseStyle?
     private var reduceMotion = false
+    private var isSectionActive = true
+    private var finishedOneShot = false
     private var tint = SIMD3<Float>.zero
     private var contentTexture: MTLTexture?
     private var clearTexture: MTLTexture?
     private var snapshotID: ObjectIdentifier?
 
     override init(frame: CGRect, device: MTLDevice?) {
-        let device = device ?? MTLCreateSystemDefaultDevice()
-        super.init(frame: frame, device: device)
+        let context = MetalPulseContext.shared
+        let resolvedDevice = device ?? context.device
+        super.init(frame: frame, device: resolvedDevice)
         isOpaque = false
         backgroundColor = .clear
         layer.isOpaque = false
@@ -25,9 +28,16 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
         enableSetNeedsDisplay = true
         preferredFramesPerSecond = 60
         isUserInteractionEnabled = false
-        commandQueue = device?.makeCommandQueue()
-        pipeline = Self.makePipeline(device: device, pixelFormat: colorPixelFormat)
-        clearTexture = Self.makeClearTexture(device: device)
+
+        if let resolvedDevice, resolvedDevice.registryID == context.device?.registryID {
+            commandQueue = context.commandQueue
+            pipeline = context.asciiPulsePipeline(pixelFormat: colorPixelFormat)
+            clearTexture = context.clearTexture
+        } else if let resolvedDevice {
+            commandQueue = resolvedDevice.makeCommandQueue()
+            pipeline = MetalPulseContext.makeAsciiPulsePipeline(device: resolvedDevice, pixelFormat: colorPixelFormat)
+            clearTexture = MetalPulseContext.makeClearTexture(device: resolvedDevice)
+        }
         contentTexture = clearTexture
         delegate = self
     }
@@ -36,23 +46,46 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
         fatalError("AsciiPulseSurface is created in code")
     }
 
-    func configure(style: AsciiPulseStyle, reduceMotion: Bool, accent: SIMD3<Float>, snapshot: UIImage?) {
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updatePlaybackState()
+    }
+
+    func configure(
+        style: AsciiPulseStyle,
+        reduceMotion: Bool,
+        accent: SIMD3<Float>,
+        snapshot: UIImage?,
+        isSectionActive: Bool = true
+    ) {
         self.reduceMotion = reduceMotion
+        self.isSectionActive = isSectionActive
         tint = accent
         updateSnapshot(snapshot)
-        let next = style.raw
-        if next != self.style {
-            self.style = next
+        if style != pulseStyle {
+            pulseStyle = style
             origin = CACurrentMediaTime()
+            finishedOneShot = false
         }
+        updatePlaybackState()
+    }
+
+    private func updatePlaybackState() {
+        let maxFPS = window?.screen.maximumFramesPerSecond ?? 60
+        preferredFramesPerSecond = pulseStyle == .ambient ? 30 : maxFPS
+
         if reduceMotion {
             isPaused = true
             enableSetNeedsDisplay = true
             setNeedsDisplay()
             return
         }
+        guard window != nil, isSectionActive, !finishedOneShot, pulseStyle != nil else {
+            isPaused = true
+            enableSetNeedsDisplay = true
+            return
+        }
         enableSetNeedsDisplay = false
-        preferredFramesPerSecond = 60
         isPaused = false
     }
 
@@ -66,18 +99,19 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
               let buffer = commandQueue.makeCommandBuffer(),
               let encoder = buffer.makeRenderCommandEncoder(descriptor: descriptor) else { return }
 
+        let styleRaw = pulseStyle?.raw ?? -1
         let elapsed = Float(CACurrentMediaTime() - origin)
         var uniforms = PulseUniforms(
             metrics: SIMD4(
                 Float(drawableSize.width),
                 Float(drawableSize.height),
                 elapsed,
-                style
+                styleRaw
             ),
             tint: SIMD4(tint.x, tint.y, tint.z, reduceMotion ? 1 : 0),
             // Convert the card's point-space geometry to drawable pixels.
-            card: SIMD4(Float(drawableSize.width / max(bounds.width, 1)),
-                        Float(AppMetrics.cardRadius), Float(AsciiPulseStyle.loggedSetDuration), 0)
+            card: SIMD2(Float(drawableSize.width / max(bounds.width, 1)),
+                        Float(AsciiPulseStyle.loggedSetDuration))
         )
         guard let texture = contentTexture ?? clearTexture else {
             encoder.endEncoding()
@@ -91,48 +125,16 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
         buffer.present(drawable)
         buffer.commit()
 
-        if style < 0.5, elapsed > Float(AsciiPulseStyle.revealDuration) + 0.05 {
+        switch pulseStyle {
+        case .reveal where elapsed > Float(AsciiPulseStyle.revealDuration) + 0.05:
+            finishedOneShot = true
             isPaused = true
+        case .loggedSet where elapsed > Float(AsciiPulseStyle.loggedSetDuration) + 0.05:
+            finishedOneShot = true
+            isPaused = true
+        default:
+            break
         }
-    }
-
-    private static func makePipeline(device: MTLDevice?, pixelFormat: MTLPixelFormat) -> MTLRenderPipelineState? {
-        guard let device, let library = device.makeDefaultLibrary(),
-              let vertex = library.makeFunction(name: "ascii_pulse_vertex"),
-              let fragment = library.makeFunction(name: "ascii_pulse_fragment") else { return nil }
-        let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = vertex
-        descriptor.fragmentFunction = fragment
-        descriptor.colorAttachments[0].pixelFormat = pixelFormat
-        let attachment = descriptor.colorAttachments[0]
-        attachment?.isBlendingEnabled = true
-        attachment?.rgbBlendOperation = .add
-        attachment?.alphaBlendOperation = .add
-        attachment?.sourceRGBBlendFactor = .sourceAlpha
-        attachment?.sourceAlphaBlendFactor = .one
-        attachment?.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        attachment?.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        return try? device.makeRenderPipelineState(descriptor: descriptor)
-    }
-
-    private static func makeClearTexture(device: MTLDevice?) -> MTLTexture? {
-        guard let device else { return nil }
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba8Unorm,
-            width: 1,
-            height: 1,
-            mipmapped: false
-        )
-        descriptor.usage = [.shaderRead]
-        guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-        var pixel: [UInt8] = [0, 0, 0, 0]
-        texture.replace(
-            region: MTLRegionMake2D(0, 0, 1, 1),
-            mipmapLevel: 0,
-            withBytes: &pixel,
-            bytesPerRow: 4
-        )
-        return texture
     }
 
     private func updateSnapshot(_ image: UIImage?) {
@@ -174,5 +176,5 @@ final class AsciiPulseSurface: MTKView, MTKViewDelegate {
 private struct PulseUniforms {
     var metrics: SIMD4<Float>
     var tint: SIMD4<Float>
-    var card: SIMD4<Float>
+    var card: SIMD2<Float>
 }

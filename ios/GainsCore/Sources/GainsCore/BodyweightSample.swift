@@ -1,6 +1,6 @@
 import Foundation
 
-public struct BodyweightSample: Equatable, Identifiable, Sendable {
+public struct BodyweightSample: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var weight: Double
     public var unit: WeightUnit

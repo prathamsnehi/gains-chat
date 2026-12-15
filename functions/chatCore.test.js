@@ -85,6 +85,7 @@ test("a question is sent to TokenRouter with only the supplied lifts", async () 
   assert.equal(body.model, "openai/gpt-5-mini");
   assert.equal(sent.options.headers.Authorization, "Bearer secret");
   assert.match(body.messages[0].content, /Barbell Bench Press, 165 lb × 5/);
+  assert.match(body.messages[0].content, /2024-05-01: Barbell Bench Press/);
   assert.match(body.messages[0].content, /Never invent lifts/);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.message, "It was 165 lb for 5 reps.");
