@@ -154,6 +154,7 @@ async function deliver() {
       if (a.completionStatus !== 'SUCCEEDED') throw Error('Xcode Cloud ' + a.completionStatus);
       const version = await versionForRun(path, group.id);
       if (version) {
+        if (!version.startsWith(env.EXPECTED_VERSION + ' (')) throw Error('Unexpected TestFlight version ' + version);
         const message = 'Gains Chat ' + version + ' ready for Personal in TestFlight · ' + sha;
         console.log(message);
         appendFileSync(env.GITHUB_STEP_SUMMARY, message + '\n');

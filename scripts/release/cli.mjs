@@ -1,3 +1,4 @@
+import { prepareVersion } from './version.mjs';
 import { api, checkPR, checks, gh, git, previous, repo } from './github.mjs';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -40,7 +41,13 @@ async function watch(run) {
   console.log(result[0]);
 }
 
-async function main(mode = 'release') {
+async function main(mode = 'release', flag, value, ...extra) {
+  if (mode === 'version') {
+    if (!flag || value !== undefined) throw Error('Usage: scripts/testflight version patch|minor|X.0.0');
+    return prepareVersion(flag);
+  }
+  const major = flag === '--major' && ['release', 'retry'].includes(mode) && /^[1-9]\d*\.0\.0$/.test(value);
+  if (extra.length || (flag !== undefined && !major)) throw Error('Usage: scripts/testflight release [--major X.0.0]');
   if (mode === 'doctor') return doctor();
   if (mode === 'status') {
     const [run] = runs();
@@ -49,7 +56,7 @@ async function main(mode = 'release') {
     if (run.status === 'completed') await watch(run);
     return;
   }
-  if (!['release', 'retry', 'rollback'].includes(mode)) throw Error('Usage: scripts/testflight [doctor|status|retry|rollback]');
+  if (!['release', 'retry', 'rollback'].includes(mode)) throw Error('Usage: scripts/testflight [version patch|minor|X.0.0 | release | doctor | status | retry | rollback]');
   let sha = git('rev-parse', 'HEAD');
   let pr = '';
   if (mode === 'rollback') {
@@ -74,7 +81,7 @@ async function main(mode = 'release') {
     throw Error('Another beta is running: ' + active.html_url);
   }
   const output = gh('workflow', 'run', 'testflight.yml', '-R', repo, '--ref', 'main',
-    '-f', 'sha=' + sha, '-f', 'pr=' + pr, '-f', 'mode=' + mode);
+    '-f', 'sha=' + sha, '-f', 'pr=' + pr, '-f', 'mode=' + mode, ...(major ? ['-f', 'major_version=' + value] : []));
   console.log(output);
   for (let n = 0; n < 30; n++) {
     await sleep(2000);
@@ -85,4 +92,4 @@ async function main(mode = 'release') {
   throw Error('Dispatch accepted. Check scripts/testflight status before retrying.');
 }
 
-main(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1; });
+main(...process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });

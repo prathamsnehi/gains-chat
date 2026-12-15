@@ -1,7 +1,7 @@
 # Internal TestFlight previews
 
 Use Node 24+, git and a current GitHub CLI signed in as the repository owner.
-Push a clean feature branch to this repository. Include a short, nonprivate
+Prepare the version below before committing and pushing a clean feature branch. Include a short, nonprivate
 `ios/TestFlight/WhatToTest.en-US.txt` or the build uses the last commit title.
 Run `./scripts/testflight`. The command opens or reuses a draft PR, waits for
 push checks, and dispatches the workflow on main. Once dispatched the job
@@ -17,6 +17,33 @@ with the installed build. If a new backend deploy succeeds but the archive
 fails, the new beta backend stays live. Re-run the last successful tag from
 the matching PR or restore its function source in a fix. Never deploy production
 to fix a preview. Confirm tester access before announcing availability.
+
+## Choosing the app version
+
+The agent chooses one bump for the combined changes since the last successful
+TestFlight release. Prepare it on the feature branch before the final commit
+and tests. Include the updated Xcode project with the change.
+
+| Change | Preparation | Example |
+| --- | --- | --- |
+| Bug fix, small polish, or maintenance | `./scripts/testflight version patch` | 3.1.1 → 3.1.2 |
+| New feature or meaningful improvement | `./scripts/testflight version minor` | 3.1.1 → 3.2.0 |
+| Owner explicitly requests the next major | `./scripts/testflight version 4.0.0` | 3.1.1 → 4.0.0 |
+
+Use patch when uncertain. Even a large redesign needs explicit user direction
+to advance the major. For ordinary previews run `./scripts/testflight`.
+For an approved major, pass the same number at dispatch, for example
+`./scripts/testflight release --major 4.0.0`. If that attempt fails, reuse
+the commit with `./scripts/testflight retry --major 4.0.0`.
+
+The helper reads the project at the last successful non-rollback release SHA
+from GitHub. Repeating preparation against the same release gives the same
+number. Debug, Release and Beta share that marketing version. Xcode Cloud
+continues to assign the build number in parentheses. A retry reuses its
+version, and a rollback uses the original version without resetting the
+sequence. If another branch ships first, rerun preparation, commit and push
+the refreshed version. The workflow rechecks the sequence before tagging
+and checks the delivered version against the tested commit.
 
 ## One-time setup
 
