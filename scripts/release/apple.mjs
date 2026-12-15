@@ -69,8 +69,19 @@ async function settings() {
   return { workflow, group, repo };
 }
 
+export async function versionForRun(path, groupID, get = request) {
+  // The CI relationship can return a build ID with null attributes after distribution.
+  const links = await get(path + '/builds?filter[app]=' + app);
+  if (!links.data.length) return;
+  if (links.data.length !== 1 || !links.data[0].id) throw Error('Expected one linked iOS build');
+  const id = links.data[0].id;
+  const build = await get('/v1/builds/' + id + '?include=betaGroups,buildBetaDetail,preReleaseVersion');
+  if (build.data.id !== id) throw Error('Unexpected TestFlight build');
+  return readyVersion(build, groupID);
+}
+
 export function readyVersion(page, groupID) {
-  const build = page.data[0];
+  const build = page.data;
   if (!build) return;
   const { processingState, expired, buildAudienceType, version } = build.attributes;
   if (expired || ['FAILED', 'INVALID'].includes(processingState)) throw Error('Invalid or expired build');
@@ -86,6 +97,13 @@ export function readyVersion(page, groupID) {
   if (state === 'IN_BETA_TESTING' && assigned && marketing) return marketing + ' (' + version + ')';
 }
 
+export function verifyCommit(attributes, expected) {
+  // Apple may return an empty commitSha until checkout resolves the tag.
+  const actual = attributes.sourceCommit?.commitSha;
+  if (actual && actual !== expected) throw Error('Wrong Xcode Cloud commit');
+  if (!actual && attributes.executionProgress === 'COMPLETE') throw Error('Missing Xcode Cloud commit');
+}
+
 export function canReuse(run, mode) {
   if (!run) return false;
   if (run.attributes.executionProgress !== 'COMPLETE') return true;
@@ -99,7 +117,13 @@ async function deliver() {
   const { workflow, repo, group } = await settings();
   const sha = env.RELEASE_SHA;
   const runs = '/v1/ciWorkflows/' + workflow.id + '/buildRuns?sort=-number&limit=100';
-  const latest = (await request(runs)).data[0];
+  // Do not start a duplicate archive while the previous run's SHA is unresolved.
+  let latest = (await request(runs)).data[0];
+  for (let n = 0; latest && latest.attributes.executionProgress !== 'COMPLETE' &&
+      !latest.attributes.sourceCommit?.commitSha && n < 12; n++) {
+    await sleep(10000);
+    latest = (await request(runs)).data[0];
+  }
   if (latest && latest.attributes.executionProgress !== 'COMPLETE' &&
       latest.attributes.sourceCommit?.commitSha !== sha) throw Error('A different beta is still building');
   if (process.argv[2] === 'check') return;
@@ -125,13 +149,10 @@ async function deliver() {
   console.log('Xcode Cloud run ' + run.id + ' for ' + sha);
   for (let tries = 0; tries < 180; tries++) {
     const { data: { attributes: a } } = await request(path);
-    if (a.sourceCommit && a.sourceCommit.commitSha !== sha) throw Error('Wrong Xcode Cloud commit');
+    verifyCommit(a, sha);
     if (a.executionProgress === 'COMPLETE') {
       if (a.completionStatus !== 'SUCCEEDED') throw Error('Xcode Cloud ' + a.completionStatus);
-      if (!a.sourceCommit) throw Error('Missing Xcode Cloud commit');
-      const builds = await request(path + '/builds?filter[app]=' + app +
-        '&include=betaGroups,buildBetaDetail,preReleaseVersion');
-      const version = readyVersion(builds, group.id);
+      const version = await versionForRun(path, group.id);
       if (version) {
         const message = 'Gains Chat ' + version + ' ready for Personal in TestFlight · ' + sha;
         console.log(message);
