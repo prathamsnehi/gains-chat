@@ -1,47 +1,47 @@
 import { execFileSync } from 'node:child_process';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 export const repo = 'prathamsnehi/gains-chat';
 export const shaPattern = /^[a-f0-9]{40}$/;
-export const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-export const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
+const output = { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 };
+export const git = (...args) => execFileSync('git', args, output).trim();
+export const gh = (...args) => execFileSync('gh', args, output).trim();
 export const api = path => JSON.parse(gh('api', 'repos/' + repo + (path ? '/' + path : '')));
 
 export function checkPR(pr, sha) {
   if (pr.state !== 'open' || pr.head.repo?.full_name !== repo || pr.head.sha !== sha ||
-      pr.base.ref !== 'main' || pr.head.ref === 'main') {
-    throw Error('Expected the current head of an open in-repository PR into main');
+      pr.base.ref !== 'beta' || ['beta', 'main'].includes(pr.head.ref) ||
+      pr.head.ref.startsWith('promote/') || pr.user.login !== repo.split('/')[0]) {
+    throw Error('Expected the tested head of an owner-created feature PR into beta');
   }
 }
 
-export async function checks(sha) {
-  if (!shaPattern.test(sha)) throw Error('Invalid commit');
-  for (let n = 0; n < 180; n++) {
-    const { workflow_runs: [run] } = api('actions/workflows/test.yml/runs?event=push&head_sha=' + sha);
-    if (run?.status === 'completed') {
-      const { jobs } = api('actions/runs/' + run.id + '/jobs');
-      if (run.conclusion !== 'success' || !['ios', 'functions', 'gains-core'].every(name =>
-        jobs.some(j => j.name === name && j.conclusion === 'success'))) {
-        throw Error('Required tests failed or missing: ' + run.html_url);
-      }
-      return;
+// Bootstrapped from the verified Personal build delivered before the beta branch existed.
+export const initial = { sha: '6c054d8acdbe5db44348d65c4c374bd7a6002b7c', build: '1' };
+
+export function receipts(kind, tip) {
+  const prefix = 'verified-' + kind + '-';
+  const tags = git('tag', '--list', prefix + '*', '--format=%(objectname) %(refname:strip=2)');
+  const byCommit = new Map();
+  for (const line of tags.split('\n')) {
+    if (!line) continue;
+    const [sha, name] = line.split(' ');
+    const suffix = name.slice(prefix.length);
+    const [key, build] = suffix.split('-');
+    if (key !== sha || (kind === 'app' ? !/^\d+$/.test(build) : suffix !== sha)) {
+      throw Error('Invalid delivery tag ' + name);
     }
-    if (n % 4 === 0) console.log('Waiting for tests on ' + sha);
-    await sleep(15000);
+    byCommit.set(sha, { sha, build });
   }
-  throw Error('Timed out waiting for the push tests');
+  return git('rev-list', '--first-parent', tip).split('\n').filter(s => byCommit.has(s)).map(s => byCommit.get(s));
 }
 
-export function rollbackTarget(runs) {
-  const ready = runs.filter(r => r.conclusion === 'success' && r.head_branch === 'main')
-    .map(r => r.display_title.match(/^TestFlight (?:release|retry|rollback) ([a-f0-9]{40})$/)?.[1])
-    .filter(Boolean);
-  const previous = ready.find(sha => sha !== ready[0]);
-  if (!previous) throw Error('No previous successful beta available');
-  return previous;
-}
-
-export function previous() {
-  const path = 'actions/workflows/testflight.yml/runs?event=workflow_dispatch&branch=main&status=success&per_page=100';
-  return rollbackTarget(api(path).workflow_runs);
+export function pin(name, sha) {
+  if (!shaPattern.test(sha) || !/^[a-z0-9-]+$/.test(name)) throw Error('Invalid delivery tag');
+  const ref = 'refs/tags/' + name;
+  const existing = api('git/matching-refs/tags/' + name).find(r => r.ref === ref);
+  if (existing) {
+    if (existing.object.sha !== sha) throw Error('Tag mismatch');
+    return;
+  }
+  gh('api', '-X', 'POST', 'repos/' + repo + '/git/refs', '-f', 'ref=' + ref, '-f', 'sha=' + sha);
 }

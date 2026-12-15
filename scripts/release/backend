@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
-[[ "$(git rev-parse "refs/tags/testflight-$RELEASE_SHA")" == "$RELEASE_SHA" ]]
+[[ "$GITHUB_REF" == refs/heads/beta && "$GITHUB_EVENT_NAME" == push ]]
+[[ "$(git rev-parse HEAD)" == "$RELEASE_SHA" && "$RELEASE_SHA" == "$GITHUB_SHA" ]]
 revision=$(git rev-parse "$RELEASE_SHA:functions")
 endpoint=https://us-central1-gains-chat-beta.cloudfunctions.net/chat
 
@@ -17,8 +18,7 @@ if [[ "$1" == check ]]; then
     exit
 fi
 [[ "$1" == deploy ]]
-# Keep deployment config and scripts on main. Evaluate only the candidate function
-# in this separate beta-only job. No Apple key or repository write token here.
+# Stage only the tested beta revision. This job has no Apple key or Git write access.
 stage=$(mktemp -d)
 cp firebase.json "$stage/"
 git archive "$RELEASE_SHA" functions | tar -x -C "$stage"

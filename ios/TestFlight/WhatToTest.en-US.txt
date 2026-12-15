@@ -1,3 +1,1 @@
-Check that your previous workouts are still in Log after updating. Log a set in Chat, edit it, and try Undo. Open the exercise in Log, tap View Progress, and switch between 3M and 1M. Check that your draft survives a trip through the sidebar.
-
-This preview uses beta chat and your existing iCloud workouts. Changes to your log are real.
+This build checks the move to automatic internal releases. Confirm your previous workouts still appear, try a chat question, and check that logging works offline. Workout changes still use your real iCloud data.
