@@ -9,8 +9,14 @@ final class AppCheckController: NSObject, AppCheckProviderFactory {
 
     func prepare() -> Bool {
         #if DEBUG
-        return true
-        #else
+        // Injected simulator fixtures never need to configure Firebase.
+        if ProcessInfo.processInfo.arguments.contains("--workout-ui-test") ||
+            NSClassFromString("XCTestCase") != nil ||
+            ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return true }
+        guard ProcessInfo.processInfo.environment["FIRAAppCheckDebugToken"]?.isEmpty == false else {
+            return false
+        }
+        #endif
         if isConfigured { return FirebaseApp.app() != nil }
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else {
             return false
@@ -19,14 +25,11 @@ final class AppCheckController: NSObject, AppCheckProviderFactory {
         FirebaseApp.configure()
         isConfigured = true
         return true
-        #endif
     }
 
     func token() async throws -> String {
-        #if DEBUG
-        return ""
-        #else
-        try await withCheckedThrowingContinuation { continuation in
+        guard prepare(), isConfigured else { throw URLError(.userAuthenticationRequired) }
+        return try await withCheckedThrowingContinuation { continuation in
             AppCheck.appCheck().token(forcingRefresh: false) { token, error in
                 if let token {
                     continuation.resume(returning: token.token)
@@ -35,7 +38,6 @@ final class AppCheckController: NSObject, AppCheckProviderFactory {
                 }
             }
         }
-        #endif
     }
 
     nonisolated func createProvider(with app: FirebaseApp) -> AppCheckProvider? {

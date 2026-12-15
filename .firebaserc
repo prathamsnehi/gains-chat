@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "gains-chat"
+    "beta": "gains-chat-beta",
+    "production": "gains-chat"
   }
 }

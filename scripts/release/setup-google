@@ -49,9 +49,9 @@ cloud projects add-iam-policy-binding "$project" --member="serviceAccount:$runti
 pool() { cloud iam workload-identity-pools "$@" --location=global; }
 pool describe github >/dev/null 2>&1 || pool create github
 condition="assertion.repository_id=='1004527280' && assertion.repository_owner_id=='82077507'"
-condition+=" && assertion.ref=='refs/heads/main' && assertion.environment=='testflight'"
-condition+=" && assertion.workflow_ref=='prathamsnehi/gains-chat/.github/workflows/testflight.yml@refs/heads/main'"
-condition+=" && assertion.event_name=='workflow_dispatch' && assertion.actor_id=='82077507'"
+condition+=" && assertion.ref=='refs/heads/beta' && assertion.environment=='testflight'"
+condition+=" && assertion.workflow_ref=='prathamsnehi/gains-chat/.github/workflows/testflight.yml@refs/heads/beta'"
+condition+=" && assertion.event_name=='push' && assertion.actor_id=='82077507'"
 operation=create-oidc
 if pool providers describe testflight --workload-identity-pool=github >/dev/null 2>&1; then operation=update-oidc; fi
 pool providers "$operation" testflight --workload-identity-pool=github \

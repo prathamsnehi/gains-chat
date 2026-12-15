@@ -1,93 +1,75 @@
 name: Internal TestFlight
-run-name: TestFlight ${{ inputs.mode }} ${{ inputs.sha }}
+run-name: Beta ${{ github.sha }}
 
 on:
-  workflow_dispatch:
-    inputs:
-      sha:
-        description: Full commit SHA
-        required: true
-        type: string
-      pr:
-        description: Open PR number (omit on rollback)
-        type: string
-      major_version:
-        description: Exact X.0.0 only when explicitly requested by the owner
-        type: string
-        required: false
-      mode:
-        description: Release operation
-        type: choice
-        required: true
-        default: release
-        options: [release, retry, rollback]
+  push:
+    branches: [beta]
 
 permissions:
   contents: read
 concurrency:
   group: gains-internal-testflight
   cancel-in-progress: false
-env:
-  RELEASE_SHA: ${{ inputs.sha }}
-  MODE: ${{ inputs.mode }}
 
 jobs:
+  checks:
+    uses: ./.github/workflows/test.yml
+
   validate:
-    outputs:
-      version: ${{ steps.gate.outputs.version }}
-    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    needs: checks
+    if: github.ref == 'refs/heads/beta' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
     environment: testflight
     permissions:
-      actions: read
-      pull-requests: read
       contents: write
+    outputs:
+      app: ${{ steps.plan.outputs.app }}
+      backend: ${{ steps.plan.outputs.backend }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Require completed account setup
+      - name: Verify beta and pin the tested app
+        id: plan
         env:
           READY: ${{ vars.BETA_READY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          test "$READY" = true || { echo "::error::Complete docs/release.md before enabling BETA_READY"; exit 1; }
-      - name: Verify manual internal distribution and tester group
+          test "$READY" = true
+          node scripts/release/gate.mjs plan
+      - name: Verify internal distribution
+        if: steps.plan.outputs.app == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          RELEASE_SHA: ${{ github.sha }}
         run: node scripts/release/apple.mjs check
-      - name: Check PR, tests and version, then pin the commit
-        id: gate
-        env:
-          MAJOR_VERSION: ${{ inputs.major_version }}
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ inputs.pr }}
-        run: node scripts/release/gate.mjs
 
   backend:
     needs: validate
+    if: needs.validate.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     environment: testflight
     timeout-minutes: 25
     permissions:
       contents: read
       id-token: write
+    env:
+      RELEASE_SHA: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Check deployed beta revision
-        id: revision
+      - id: revision
         run: |
           if ! scripts/release/backend check; then echo 'deploy=yes' >> "$GITHUB_OUTPUT"; fi
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         if: steps.revision.outputs.deploy == 'yes'
         with:
           project_id: gains-chat-beta
@@ -99,17 +81,45 @@ jobs:
 
   deliver:
     needs: [validate, backend]
+    if: >-
+      !cancelled() && needs.validate.result == 'success' && needs.validate.outputs.app == 'true' &&
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped')
     runs-on: ubuntu-24.04
     environment: testflight
     timeout-minutes: 105
+    outputs:
+      build: ${{ steps.apple.outputs.build }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Archive, upload, and confirm tester access
+      - name: Archive and confirm Personal tester access
+        id: apple
         env:
           EXPECTED_VERSION: ${{ needs.validate.outputs.version }}
+          RELEASE_SHA: ${{ github.sha }}
+          MODE: ${{ github.run_attempt > 1 && 'retry' || 'release' }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: node scripts/release/apple.mjs
+
+  record:
+    needs: [validate, backend, deliver]
+    if: >-
+      !cancelled() && needs.validate.result == 'success' &&
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped') &&
+      (needs.deliver.result == 'success' || needs.deliver.result == 'skipped')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Record the verified beta snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP: ${{ needs.validate.outputs.app }}
+          BUILD: ${{ needs.deliver.outputs.build }}
+        run: node scripts/release/gate.mjs record

@@ -1,29 +1,29 @@
-# Internal TestFlight previews
+# Gains Chat delivery
 
-Use Node 24+, git and a current GitHub CLI signed in as the repository owner.
-Prepare the version below before committing and pushing a clean feature branch. Include a short, nonprivate
-`ios/TestFlight/WhatToTest.en-US.txt` or the build uses the last commit title.
-Run `./scripts/testflight`. The command opens or reuses a draft PR, waits for
-push checks, and dispatches the workflow on main. Once dispatched the job
-continues in the cloud even if the initiating machine goes offline.
+## Everyday work
 
-- `./scripts/testflight doctor` checks GitHub prerequisites.
-- `./scripts/testflight status` shows the latest run and its result.
-- `./scripts/testflight retry` resumes the same commit or replaces a failed archive.
-- `./scripts/testflight rollback` rebuilds the previous distinct successful release from its immutable tag and restores its function source. It does not undo data changes.
+Start each `feat/` branch from current `origin/beta`. Use Node 24+, Git and the
+owner's GitHub CLI login. Test, prepare the version for app changes, update
+tester notes, commit and push. Run `./scripts/testflight` in the clean branch.
+It opens or reuses a beta PR, waits for checks, merges the tested head and
+watches the resulting beta push. A normal owner merge on GitHub works too.
+After the merge the cloud workflow continues if the initiating Mac goes offline.
 
-One beta chat endpoint serves all installed previews. Keep changes compatible
-with the installed build. If a new backend deploy succeeds but the archive
-fails, the new beta backend stays live. Re-run the last successful tag from
-the matching PR or restore its function source in a fix. Never deploy production
-to fix a preview. Confirm tester access before announcing availability.
+| Change | After merge to beta | After owner promotion to main |
+| --- | --- | --- |
+| App, project or GainsCore runtime | Personal TestFlight | Manual App Store archive |
+| Function runtime or dependencies | Deploy beta chat | Deploy production chat |
+| Both | Verify chat first, then deliver app | Deploy production chat only |
+| Tests, documentation, tooling | Checks only | Checks only |
 
-Beta chat scales to zero when idle and requests a maximum of one instance
-with two concurrent requests. A burst can queue or fail. These settings reduce
-cost exposure without guaranteeing a maximum bill. The project budget sends
-alerts. A [Functions spend cap](https://firebase.google.com/docs/projects/billing/spend-caps)
-can pause service, but enforcement can lag. Build, storage and TokenRouter
-costs fall outside that pause. Check the dedicated key's budget separately.
+Push workflows run the shared tests before deployment. Each compares against
+verified history, so a change awaiting delivery after a failure can still ship
+with the next push. Release tags identify the precise Apple input. Protected
+`verified-app-<sha>-<build>`, `verified-beta-<sha>` and `verified-production-<sha>`
+tags record successful delivery. The initial baseline is the verified
+3.0.0 (1) preview from commit `6c054d8`. Beta uses the real private iCloud
+store. Keep new chat APIs compatible with installed versions. Preserve workout
+data by updating in place. CloudKit schema changes require separate approval.
 
 ## Choosing the app version
 
@@ -39,86 +39,68 @@ and tests. Include the updated Xcode project with the change.
 
 Use patch when uncertain. Even a large redesign needs explicit user direction
 to advance the major. For ordinary previews run `./scripts/testflight`.
-For an approved major, pass the same number at dispatch, for example
-`./scripts/testflight release --major 4.0.0`. If that attempt fails, reuse
-the commit with `./scripts/testflight retry --major 4.0.0`.
+For a major release the helper also writes the exact approval marker in
+`ios/TestFlight/MajorVersion.txt`. Include that file in the tested commit.
+The workflow checks the version before it tags the candidate and verifies
+the final Apple version, internal audience and Personal group.
 
-The helper reads the project at the last successful non-rollback release SHA
-from GitHub. Repeating preparation against the same release gives the same
-number. Debug, Release and Beta share that marketing version. Xcode Cloud
-continues to assign the build number in parentheses. A retry reuses its
-version, and a rollback uses the original version without resetting the
-sequence. If another branch ships first, rerun preparation, commit and push
-the refreshed version. The workflow rechecks the sequence before tagging
-and checks the delivered version against the tested commit.
+## Promotion
 
-## One-time setup
+When requested, run `./scripts/testflight promote`. It copies the exact verified
+beta tree to a fixed `promote/<sha>` snapshot based on current main and opens
+a PR. Review the changed files and TestFlight version. Only the owner merges
+on GitHub. If main changes, prepare a new promotion from a synchronized beta.
+Never update the snapshot to include later beta work. The first owner merge
+synchronizes production chat. Subsequent merges update chat only when the
+deployed source needs to change.
 
-1. Review and merge the infrastructure PR. Incorporate main into the candidate.
-   Keep the main version of the test workflow. GitHub environment `testflight`
-   must permit only the main branch. Protect `testflight-*` tags from edits and deletion.
-2. In [Firebase Beta](https://console.firebase.google.com/project/gains-chat-beta/overview),
-   enable Blaze billing with a budget alert. Register App Attest for the iOS app
-   under team `T296YJXC87`. Use a dedicated TokenRouter key at the secure prompt
-   of `firebase functions:secrets:set TOKENROUTER_API_KEY --project gains-chat-beta`.
-   Run `scripts/release/setup-google` with the project owner's gcloud login
-   (Cloud Shell works). This provisions beta-only GitHub OIDC access.
-   The CLI checks both default service accounts, even though only the Compute
-   account runs chat. Review any automatic Editor grants before delegation.
-   Before the first noninteractive deploy, ensure the beta project's
-   `us-central1` Docker repository `gcf-artifacts` has a cleanup policy.
-   The current project deletes function build images after one day.
-3. In [App Store Connect](https://appstoreconnect.apple.com/apps/6744004900)
-   create the internal group **Personal**, add yourself, and accept the invitation.
-   Connect Xcode Cloud to the repository in Xcode. Use the existing app record.
-   Set up **Gains Chat — Internal Beta** with a manual tag start for `testflight-*`,
-   a single iOS archive using the shared **GainsChatBeta** scheme, TestFlight
-   **Internal Testing Only**, and an internal distribution post-action to **Personal**.
-   Disable automatic triggers. Check the next build number against live 3.0.0 builds.
-4. In Xcode Cloud set secret `BETA_FIREBASE_PLIST_BASE64` from the beta plist.
-   For a fresh checkout run the following commands on macOS, then paste the
-   clipboard into the secret field. The gitignored plist also enables local beta archives.
+Wait for the **Production chat** workflow before manually archiving the merged
+main commit with the **GainsChat** scheme and Release configuration. Verify
+the production endpoint and plist. The owner handles the App Store upload,
+review submission and public release. Nothing on main starts Xcode Cloud
+or TestFlight. Production deployment patches just the existing Gen 2
+`us-central1/chat` function in `gains-chat`. It keeps secrets, ingress, scaling
+and other functions intact. No Hosting or CloudKit deployment is included.
 
-   ```sh
-   firebase apps:sdkconfig IOS 1:27482538556:ios:babb594d8ccf4ec2c17939 --project gains-chat-beta --out ios/GainsChat/GoogleService-Info-Beta.plist
-   base64 -i ios/GainsChat/GoogleService-Info-Beta.plist | pbcopy
-   ```
+## Recovery and configuration
 
-5. Use an App Store Connect team API key with Xcode Cloud build and TestFlight
-   read access plus permission to start builds. Set the following GitHub
-   **environment secrets** via secure prompts and file input.
+- `./scripts/testflight status` shows the current beta run. `watch` waits for it.
+  `doctor` checks the owner login, protected branches and environment settings.
+  After addressing a failure, `retry` reruns the current beta push. A successful
+  archive for the same commit is reused. An older run cannot deploy over a newer tip.
+- If the app fails after beta chat deploys, the backend stays live. Verify
+  compatibility and fix forward. With approval, `rollback` prepares an isolated
+  recovery branch with the previous app and function sources. Review it, stage
+  the fresh patch version and notes, commit, push and use the usual beta PR.
+  This preserves increasing app versions. Data changes are not undone.
+- For a failed main deployment rerun the current production workflow in GitHub
+  after fixing the cause. The previous production receipt stays in place.
+- The protected `testflight` environment permits only beta. It contains
+  `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` and the `BETA_READY` switch.
+  The `production-chat` environment permits only main and has a separate
+  `CHAT_READY` switch. Setting a switch to false stops its deployment jobs.
+  Use only project-specific GitHub OIDC providers bound to the owner, push,
+  branch, environment and workflow. Keep the Xcode Cloud beta workflow
+  manual-tag-only with `testflight-`, `GainsChatBeta`, internal distribution
+  to Personal and the private `BETA_FIREBASE_PLIST_BASE64` variable.
+- Google production identities are `chat-deploy`, `chat-build` and
+  `chat-runtime` in `gains-chat`. The deployer has source upload and operation
+  read access, update/get on chat and actAs on the two dedicated identities.
+  The builder reads chat source, writes logs and publishes build artifacts.
+  Only the runtime needs access to the production TokenRouter secret.
+  Leave the shared default accounts and other functions alone.
+- Beta chat uses `gains-chat-beta` with dedicated App Check and TokenRouter
+  credentials, zero idle instances, maximum one instance and concurrency two.
+  Spending caps may lag. Cloud builds, storage and TokenRouter have separate costs.
+  Firebase commands must explicitly target their project.
 
-   ```sh
-   gh secret set ASC_KEY_ID --env testflight
-   gh secret set ASC_ISSUER_ID --env testflight
-   gh secret set ASC_PRIVATE_KEY --env testflight < /path/to/AuthKey.p8
-   ```
+## Local iOS development
 
-6. Back up the current phone before updating in place. The beta uses the real
-   iCloud container. Verify the production schema for Exercise, Lift, Athlete
-   and BodyweightSample. Obtain approval for any schema change. Once verified,
-   set `gh variable set BETA_READY --env testflight --body true`. Run the doctor
-   and release the candidate. For the first update, check history, offline logging,
-   online chat, App Attest and iCloud sync on the phone. Send a second preview
-   to confirm automatic numbering and delivery.
-
-## Archive
-
-Archive `ios/GainsChat.xcodeproj` with team `T296YJXC87`. Confirm the archive bundle is `com.blackmaskexe.gainschat`, the deployment target is 16.4, the CloudKit container is `iCloud.com.blackmaskexe.gainschat`, and App Attest is the production environment. The installed app should stay under 200 MB. `IntentRouter.mlmodel` is a few kilobytes. Firebase is linked for App Check only.
-
-On a signed iPhone, log `bp 155 5` in airplane mode and confirm the set appears in History and Progress without a network call. Ask "what was the last weight I did on bp" and confirm the reply uses that set. Confirm `incline db bp 55 7 reps` does not attach to the barbell exercise.
-
-## CloudKit
-
-Deploy the development schema before a TestFlight build if the new `Exercise` and `Lift` record types are not already in the production container. Existing `CloudRecord` rows on a phone that already has the previous build are imported once. A reinstall does not replay that SQLite file.
-
-## Production function and site (separate approval)
-
-```sh
-firebase functions:secrets:set TOKENROUTER_API_KEY --project gains-chat
-firebase deploy --only functions,hosting --project gains-chat
-```
-
-After deploy, `GET /privacy-policy` on the Hosting site returns the preserved policy and `HEAD /privacy-policy` returns an empty body. `POST /chat` does not require an App Check token. The previous Cloud Functions `api` URL is not updated by this repository. Point the App Store privacy link at the Hosting `/privacy-policy` URL when you deploy.
-
-Do not delete the TokenRouter secret from the Firebase project as part of a code change.
+Debug and Beta target `gains-chat-beta`. Release targets `gains-chat`.
+Keep `GoogleService-Info-Beta.plist` and the production `GoogleService-Info.plist`
+in the ignored app directory. The build phase checks their identities.
+Use an unshared local Xcode scheme and set the launch environment variable
+`FIRAAppCheckDebugToken` to a private token registered only for the beta app.
+Keep it out of shared schemes, CI, archives, git and logs. Revoke it in
+Firebase App Check when the machine is retired. Offline tests need neither
+a token nor a plist. Beta and Release archives use App Attest.
