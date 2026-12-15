@@ -58,6 +58,5 @@ jobs:
             -sdk iphonesimulator \
             -destination "platform=iOS Simulator,id=$device" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -only-testing:GainsChatTests \
             -parallel-testing-enabled NO \
             test
