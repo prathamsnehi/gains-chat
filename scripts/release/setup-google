@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Run once as project owner in Cloud Shell after enabling billing and setting the beta secret.
+set -euo pipefail
+project=gains-chat-beta
+number=27482538556
+deployer="testflight@$project.iam.gserviceaccount.com"
+runtime="$number-compute@developer.gserviceaccount.com"
+cloud() { gcloud --project="$project" "$@"; }
+[[ "$(cloud projects describe "$project" --format='value(projectNumber)')" == "$number" ]]
+cloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
+  cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
+  run.googleapis.com secretmanager.googleapis.com firebaseappcheck.googleapis.com compute.googleapis.com
+cloud secrets versions describe latest --secret TOKENROUTER_API_KEY --format='value(state)' | grep -qx ENABLED
+
+cloud iam service-accounts describe "$deployer" >/dev/null 2>&1 ||
+  cloud iam service-accounts create testflight --display-name="Beta chat deployer"
+for role in cloudfunctions.admin firebase.viewer serviceusage.serviceUsageConsumer run.admin; do
+  cloud projects add-iam-policy-binding "$project" --member="serviceAccount:$deployer" \
+    --role="roles/$role" --condition=None --quiet >/dev/null
+done
+cloud iam service-accounts add-iam-policy-binding "$runtime" --role=roles/iam.serviceAccountUser \
+  --member="serviceAccount:$deployer" >/dev/null
+cloud secrets add-iam-policy-binding TOKENROUTER_API_KEY --role=roles/secretmanager.viewer \
+  --member="serviceAccount:$deployer" >/dev/null
+cloud secrets add-iam-policy-binding TOKENROUTER_API_KEY --role=roles/secretmanager.secretAccessor \
+  --member="serviceAccount:$runtime" >/dev/null
+cloud projects add-iam-policy-binding "$project" --member="serviceAccount:$runtime" \
+  --role=roles/cloudbuild.builds.builder --condition=None --quiet >/dev/null
+
+pool() { cloud iam workload-identity-pools "$@" --location=global; }
+pool describe github >/dev/null 2>&1 || pool create github
+condition="assertion.repository_id=='1004527280' && assertion.repository_owner_id=='82077507'"
+condition+=" && assertion.ref=='refs/heads/main' && assertion.environment=='testflight'"
+condition+=" && assertion.workflow_ref=='prathamsnehi/gains-chat/.github/workflows/testflight.yml@refs/heads/main'"
+condition+=" && assertion.event_name=='workflow_dispatch' && assertion.actor_id=='82077507'"
+operation=create-oidc
+if pool providers describe testflight --workload-identity-pool=github >/dev/null 2>&1; then operation=update-oidc; fi
+pool providers "$operation" testflight --workload-identity-pool=github \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id' \
+  --attribute-condition="$condition"
+cloud iam service-accounts add-iam-policy-binding "$deployer" --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/github/attribute.repository_id/1004527280" >/dev/null

@@ -2,6 +2,7 @@ name: Test
 
 on:
   push:
+    branches: ["**"]
   pull_request:
 
 concurrency:
@@ -31,6 +32,8 @@ jobs:
       - name: Test the chat function
         working-directory: functions
         run: node --test *.test.js
+      - name: Test release automation
+        run: node --test scripts/release/*.test.mjs
 
   ios:
     runs-on: macos-latest

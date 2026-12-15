@@ -140,6 +140,8 @@ final class WorkoutNavigationTests: XCTestCase {
         let editor = app.navigationBars["Edit set"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.buttons["Cancel"].tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(card.buttons["Undo"].wait(for: \.isHittable, toEqual: true, timeout: 5))
         card.buttons["Undo"].tap()
         let confirmation = app.alerts["Remove this entry?"]
         XCTAssertTrue(confirmation.waitForExistence(timeout: 5))

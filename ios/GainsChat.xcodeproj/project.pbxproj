@@ -22,12 +22,14 @@
         D20000000000000000000007 = {isa = PBXTargetDependency; target = A10000000000000000000042; targetProxy = D20000000000000000000008; };
         D10000000000000000000008 = {isa = PBXContainerItemProxy; containerPortal = A10000000000000000000043; proxyType = 1; remoteGlobalIDString = A10000000000000000000042; remoteInfo = GainsChat; };
         D20000000000000000000008 = {isa = PBXContainerItemProxy; containerPortal = A10000000000000000000043; proxyType = 1; remoteGlobalIDString = A10000000000000000000042; remoteInfo = GainsChat; };
-        D10000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (D10000000000000000000009,D10000000000000000000010); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-        D20000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (D20000000000000000000009,D20000000000000000000010); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+        D10000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (D10000000000000000000009,D10000000000000000000010,D10000000000000000000011); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+        D20000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (D20000000000000000000009,D20000000000000000000010,D20000000000000000000011); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
         D10000000000000000000009 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {GENERATE_INFOPLIST_FILE = YES; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GainsChat.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GainsChat"; PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 6.0; DEVELOPMENT_TEAM = T296YJXC87; }; };
         D20000000000000000000009 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = GainsChat; PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 6.0; DEVELOPMENT_TEAM = T296YJXC87; }; };
         D10000000000000000000010 = {isa = XCBuildConfiguration; name = Release; buildSettings = {GENERATE_INFOPLIST_FILE = YES; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GainsChat.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GainsChat"; PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 6.0; DEVELOPMENT_TEAM = T296YJXC87; }; };
+        D10000000000000000000011 = {isa = XCBuildConfiguration; name = Beta; buildSettings = {GENERATE_INFOPLIST_FILE = YES; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GainsChat.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GainsChat"; PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 6.0; DEVELOPMENT_TEAM = T296YJXC87; }; };
         D20000000000000000000010 = {isa = XCBuildConfiguration; name = Release; buildSettings = {GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = GainsChat; PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 6.0; DEVELOPMENT_TEAM = T296YJXC87; }; };
+        D20000000000000000000011 = {isa = XCBuildConfiguration; name = Beta; buildSettings = {GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = GainsChat; PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 6.0; DEVELOPMENT_TEAM = T296YJXC87; }; };
 
 
         AB0000000000000000000020 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainsChatTests/ToolFlowTests.swift; sourceTree = SOURCE_ROOT; };
@@ -102,6 +104,7 @@
 		A10000000000000000000083 /* ChatTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000082 /* ChatTranscript.swift */; };
 		6CC26BE679984609877D2845 /* SentMessageBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3C6370B0BD846779360B152 /* SentMessageBubble.swift */; };
 		A10000000000000000000034 /* IntentRouter.mlmodel in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* IntentRouter.mlmodel */; };
+		A900000000000000000000B2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A900000000000000000000B1 /* Assets.xcassets */; };
 		A10000000000000000000037 /* GainsCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* GainsCore */; };
 		A10000000000000000000038 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000036 /* FirebaseAppCheck */; };
 		A10000000000000000000051 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000050 /* FirebaseCore */; };
@@ -159,6 +162,7 @@
 		A10000000000000000000017 /* SyncStatusButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusButton.swift; sourceTree = "<group>"; };
 		A10000000000000000000018 /* TrainingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000019 /* IntentRouter.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = IntentRouter.mlmodel; sourceTree = "<group>"; };
+		A900000000000000000000B1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1000000000000000000001A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1000000000000000000001B /* GainsChat.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GainsChat.entitlements; sourceTree = "<group>"; };
 		A10000000000000000000041 /* GainsChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GainsChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -332,6 +336,7 @@
 				A10000000000000000000063 /* Progress */,
 				A10000000000000000000097 /* Settings */,
 				A10000000000000000000019 /* IntentRouter.mlmodel */,
+				A900000000000000000000B1 /* Assets.xcassets */,
 				A1000000000000000000001A /* Info.plist */,
 				A1000000000000000000001B /* GainsChat.entitlements */,
 			);
@@ -369,7 +374,7 @@
 				A1000000000000000000003B /* Sources */,
 				A1000000000000000000003D /* Frameworks */,
 				A1000000000000000000003C /* Resources */,
-                A90000000000000000000001 /* Optional Firebase configuration */,
+                A90000000000000000000001 /* Install Firebase configuration */,
 			);
 			buildRules = (
 			);
@@ -427,15 +432,15 @@
 /* Begin PBXShellScriptBuildPhase section */
         A90000000000000000000001 = {
             isa = PBXShellScriptBuildPhase;
-            name = "Optional Firebase configuration";
+            name = "Install Firebase configuration";
             alwaysOutOfDate = 1;
             buildActionMask = 2147483647;
             files = ();
-            inputPaths = ("$(SRCROOT)/GainsChat");
+            inputPaths = ("$(SRCROOT)/GainsChat", "$(SRCROOT)/ci_scripts/install-firebase.sh");
             outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist");
             runOnlyForDeploymentPostprocessing = 0;
             shellPath = /bin/sh;
-            shellScript = "set -eu\nsource_plist=\"$SRCROOT/GainsChat/GoogleService-Info.plist\"\noutput_plist=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\nif [ -f \"$source_plist\" ]; then\n    /usr/bin/install -m 644 \"$source_plist\" \"$output_plist\"\nelif [ -f \"$output_plist\" ]; then\n    /bin/rm \"$output_plist\"\nfi\n";
+            shellScript = "/bin/sh \"$SRCROOT/ci_scripts/install-firebase.sh\"";
         };
 /* End PBXShellScriptBuildPhase section */
 
@@ -445,6 +450,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000034 /* IntentRouter.mlmodel in Resources */,
+				A900000000000000000000B2 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -561,9 +567,25 @@
 			};
 			name = Release;
 		};
+		A900000000000000000000B3 /* Beta */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Beta;
+		};
 		A10000000000000000000048 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CHAT_PROJECT = "gains-chat";
 				CODE_SIGN_ENTITLEMENTS = GainsChat/GainsChat.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -588,6 +610,8 @@
 		A10000000000000000000049 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CHAT_PROJECT = "gains-chat";
 				CODE_SIGN_ENTITLEMENTS = GainsChat/GainsChat.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -609,6 +633,32 @@
 			};
 			name = Release;
 		};
+		A900000000000000000000B4 /* Beta */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CHAT_PROJECT = "gains-chat-beta";
+				CODE_SIGN_ENTITLEMENTS = GainsChat/GainsChat.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = T296YJXC87;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GainsChat/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 3.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+
+			};
+			name = Beta;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -617,6 +667,7 @@
 			buildConfigurations = (
 				A10000000000000000000046 /* Debug */,
 				A10000000000000000000047 /* Release */,
+				A900000000000000000000B3 /* Beta */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -626,6 +677,7 @@
 			buildConfigurations = (
 				A10000000000000000000048 /* Debug */,
 				A10000000000000000000049 /* Release */,
+				A900000000000000000000B4 /* Beta */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

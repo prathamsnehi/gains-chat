@@ -79,3 +79,8 @@ recent-workouts.private.json
 
 # dataconnect generated files
 .dataconnect
+
+# Local TestFlight configuration
+ios/GainsChat/GoogleService-Info-Beta.plist
+*.p8
+gha-creds-*.json
