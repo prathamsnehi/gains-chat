@@ -69,8 +69,19 @@ async function settings() {
   return { workflow, group, repo };
 }
 
+export async function versionForRun(path, groupID, get = request) {
+  // The CI relationship can return a build ID with null attributes after distribution.
+  const links = await get(path + '/builds?filter[app]=' + app);
+  if (!links.data.length) return;
+  if (links.data.length !== 1 || !links.data[0].id) throw Error('Expected one linked iOS build');
+  const id = links.data[0].id;
+  const build = await get('/v1/builds/' + id + '?include=betaGroups,buildBetaDetail,preReleaseVersion');
+  if (build.data.id !== id) throw Error('Unexpected TestFlight build');
+  return readyVersion(build, groupID);
+}
+
 export function readyVersion(page, groupID) {
-  const build = page.data[0];
+  const build = page.data;
   if (!build) return;
   const { processingState, expired, buildAudienceType, version } = build.attributes;
   if (expired || ['FAILED', 'INVALID'].includes(processingState)) throw Error('Invalid or expired build');
@@ -141,9 +152,7 @@ async function deliver() {
     verifyCommit(a, sha);
     if (a.executionProgress === 'COMPLETE') {
       if (a.completionStatus !== 'SUCCEEDED') throw Error('Xcode Cloud ' + a.completionStatus);
-      const builds = await request(path + '/builds?filter[app]=' + app +
-        '&include=betaGroups,buildBetaDetail,preReleaseVersion');
-      const version = readyVersion(builds, group.id);
+      const version = await versionForRun(path, group.id);
       if (version) {
         const message = 'Gains Chat ' + version + ' ready for Personal in TestFlight · ' + sha;
         console.log(message);

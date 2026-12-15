@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { generateKeyPairSync, verify } from 'node:crypto';
-import { canReuse, readyVersion, token, verifyCommit, verifyWorkflow } from './apple.mjs';
+import { canReuse, readyVersion, token, verifyCommit, verifyWorkflow, versionForRun } from './apple.mjs';
 import { checkPR, repo, rollbackTarget } from './github.mjs';
 
 const sha = 'a'.repeat(40);
@@ -54,11 +54,38 @@ test('retries resume running and processed archives, and rebuild failed archives
   assert.equal(canReuse(run, 'rollback'), false);
 });
 
+test('follow the exact CI build ID when Apple omits status and group data from the run', async () => {
+  const run = '/v1/ciBuildRuns/run';
+  const group = 'personal';
+  const links = { data: [] };
+  const get = async path => {
+    if (path === run + '/builds?filter[app]=6744004900') return links;
+    assert.equal(path, '/v1/builds/linked?include=betaGroups,buildBetaDetail,preReleaseVersion');
+    return {
+      data: {
+        id: 'linked',
+        attributes: { version: '1', processingState: 'VALID', buildAudienceType: 'INTERNAL_ONLY' },
+        relationships: { betaGroups: { data: [{ id: group }] } }
+      },
+      included: [
+        { type: 'buildBetaDetails', attributes: { internalBuildState: 'IN_BETA_TESTING' } },
+        { type: 'preReleaseVersions', attributes: { version: '3.0.0' } }
+      ]
+    };
+  };
+  assert.equal(await versionForRun(run, group, get), undefined);
+  links.data.push({ id: 'linked', attributes: { processingState: null } });
+  assert.equal(await versionForRun(run, group, get), '3.0.0 (1)');
+  assert.equal(await versionForRun(run, 'other', get), undefined);
+  links.data.push({ id: 'other' });
+  await assert.rejects(versionForRun(run, group, get), /one linked/);
+});
+
 test('an upload is ready only with successful processing, internal status and group assignment', () => {
   const attributes = { version: '24', buildAudienceType: 'INTERNAL_ONLY', processingState: 'PROCESSING' };
   const groups = [{ id: 'me' }];
   const detail = { internalBuildState: 'READY_FOR_BETA_TESTING' };
-  const page = { data: [{ attributes, relationships: { betaGroups: { data: groups } } }],
+  const page = { data: { attributes, relationships: { betaGroups: { data: groups } } },
     included: [{ type: 'buildBetaDetails', attributes: detail }, { type: 'preReleaseVersions', attributes: { version: '3.0.0' } }] };
   assert.equal(readyVersion(page, 'me'), undefined);
   attributes.processingState = 'VALID';
