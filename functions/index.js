@@ -3,10 +3,10 @@ const { defineSecret } = require("firebase-functions/params");
 const { chatOptions, handleChat } = require("./chatCore");
 const { streamAgent } = require("./agent");
 
-const { validBetaToken } = require("./beta");
+const { isBeta, validBetaToken } = require("./beta");
 const { initializeApp } = require("firebase-admin/app");
 const { getAppCheck } = require("firebase-admin/app-check");
-const beta = Boolean(process.env.BETA_REVISION) || process.env.GCLOUD_PROJECT === "gains-chat-beta";
+const beta = isBeta(process.env);
 if (beta) initializeApp();
 
 const key = defineSecret("TOKENROUTER_API_KEY");

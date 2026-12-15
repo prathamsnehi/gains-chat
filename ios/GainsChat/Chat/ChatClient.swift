@@ -19,7 +19,16 @@ struct ChatClient {
 
     static func live() -> Self {
         let url = Bundle.main.object(forInfoDictionaryKey: "ChatEndpoint") as? String
-        return Self(endpoint: URL(string: url ?? "https://us-central1-gains-chat.cloudfunctions.net/chat")!,
+        #if DEBUG || INTERNAL_BETA
+        let expected = "https://us-central1-gains-chat-beta.cloudfunctions.net/chat"
+        #else
+        let expected = "https://us-central1-gains-chat.cloudfunctions.net/chat"
+        #endif
+        guard let url, url == expected, let endpoint = URL(string: url) else {
+            return Self(endpoint: URL(string: "https://unconfigured.invalid/chat")!,
+                        token: { throw URLError(.badURL) })
+        }
+        return Self(endpoint: endpoint,
                     token: { try await AppCheckController.shared.token() })
     }
 

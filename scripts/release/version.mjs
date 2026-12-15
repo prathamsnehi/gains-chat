@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { api, gh, git, repo } from './github.mjs';
+import { git, initial, receipts } from './github.mjs';
 
 export const project = 'ios/GainsChat.xcodeproj/project.pbxproj';
 const setting = /\bMARKETING_VERSION\s*=\s*([^;]+);/g;
@@ -30,23 +30,11 @@ export function nextVersion(base, change) {
   throw Error('Choose patch, minor, or the next exact major version explicitly requested by the user');
 }
 
-// Use the shipped commit even when the feature branch or main is behind it.
-// A rollback restores old code without resetting the version sequence.
-export function lastReleaseSHA(runs) {
-  for (const run of runs) {
-    if (run.conclusion !== 'success' || run.head_branch !== 'main') continue;
-    const match = run.display_title.match(/^TestFlight (?:release|retry) ([a-f0-9]{40})$/);
-    if (match) return match[1];
-  }
-  throw Error('Cannot determine the last successful TestFlight release');
-}
+export const majorFile = 'ios/TestFlight/MajorVersion.txt';
 
-export function baseline() {
-  const path = 'actions/workflows/testflight.yml/runs?event=workflow_dispatch&branch=main&status=success&per_page=20';
-  const sha = lastReleaseSHA(api(path).workflow_runs);
-  const source = gh('api', 'repos/' + repo + '/contents/' + project + '?ref=' + sha,
-    '-H', 'Accept: application/vnd.github.raw+json');
-  return { sha, version: projectVersion(source) };
+export function baseline(tip) {
+  const last = receipts('app', tip)[0] ?? initial;
+  return { ...last, version: projectVersion(git('show', last.sha + ':' + project)) };
 }
 
 export function versionedProject(source, base, change) {
@@ -57,11 +45,13 @@ export function versionedProject(source, base, change) {
 
 export function prepareVersion(change) {
   const branch = git('branch', '--show-current');
-  if (!branch || branch === 'main') throw Error('Prepare a version on a feature branch');
-  const base = baseline();
+  if (!branch || ['main', 'beta'].includes(branch) || branch.startsWith('promote/')) throw Error('Prepare a version on a feature branch');
+  git('fetch', 'origin', 'beta', '--tags');
+  const base = baseline('origin/beta');
   const source = readFileSync(project, 'utf8');
   const updated = versionedProject(source, base.version, change);
   const next = projectVersion(updated);
+  if (change === next) writeFileSync(majorFile, next + '\n');
   if (source !== updated) writeFileSync(project, updated);
   console.log('Last delivered ' + base.version + ' (' + base.sha.slice(0, 7) + ') → candidate ' + next);
 }
@@ -77,5 +67,5 @@ export function checkVersion(base, sha, candidate, requestedMajor = '') {
   }
   if (sha === base.sha && candidate === base.version) return;
   if (candidate === nextVersion(base.version, 'patch') || candidate === nextVersion(base.version, 'minor')) return;
-  throw Error('Run ./scripts/testflight version patch or minor before committing. Major releases require an explicit user request and --major X.0.0');
+  throw Error('Run ./scripts/testflight version patch or minor before committing. Major releases require an explicit user request and version X.0.0');
 }

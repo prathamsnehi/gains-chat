@@ -2,24 +2,20 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { canReuse, readyVersion, token, verifyCommit, verifyWorkflow, versionForRun } from './apple.mjs';
-import { checkPR, repo, rollbackTarget } from './github.mjs';
+import { checkPR, repo } from './github.mjs';
 
 const sha = 'a'.repeat(40);
 const old = 'b'.repeat(40);
 
 test('a release is bound to an open, same-repository PR at its tested head', () => {
-  const pr = { state: 'open', base: { ref: 'main' }, head: { ref: 'feature', sha, repo: { full_name: repo } } };
+  const pr = { state: 'open', user: { login: 'prathamsnehi' }, base: { ref: 'beta' }, head: { ref: 'feature', sha, repo: { full_name: repo } } };
   checkPR(pr, sha);
   assert.throws(() => checkPR(pr, old));
   assert.throws(() => checkPR({ ...pr, state: 'closed' }, sha));
+  assert.throws(() => checkPR({ ...pr, base: { ref: 'main' } }, sha));
+  assert.throws(() => checkPR({ ...pr, user: { login: 'contributor' } }, sha));
   pr.head.repo.full_name = 'someone/fork';
   assert.throws(() => checkPR(pr, sha));
-});
-
-test('rollback targets the previous distinct successful main dispatch', () => {
-  const run = s => ({ display_title: 'TestFlight release ' + s, head_branch: 'main', conclusion: 'success' });
-  assert.equal(rollbackTarget([run(sha), run(sha), { ...run(sha), conclusion: 'failure' }, run(old)]), old);
-  assert.throws(() => rollbackTarget([run(sha), { ...run(old), head_branch: 'feature' }]));
 });
 
 test('reject a public distribution workflow or an automatic release trigger', () => {

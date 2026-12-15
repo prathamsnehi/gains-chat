@@ -157,6 +157,9 @@ async function deliver() {
         if (!version.startsWith(env.EXPECTED_VERSION + ' (')) throw Error('Unexpected TestFlight version ' + version);
         const message = 'Gains Chat ' + version + ' ready for Personal in TestFlight · ' + sha;
         console.log(message);
+        const build = version.match(/\((\d+)\)$/)?.[1];
+        if (!build) throw Error('Invalid Apple build number');
+        appendFileSync(env.GITHUB_OUTPUT, 'build=' + build + '\n');
         appendFileSync(env.GITHUB_STEP_SUMMARY, message + '\n');
         return;
       }

@@ -1,31 +1,72 @@
 import { appendFileSync } from 'node:fs';
-import { baseline, checkVersion, project, projectVersion } from './version.mjs';
-import { api, checkPR, checks, gh, git, previous, repo, shaPattern } from './github.mjs';
+import { pathToFileURL } from 'node:url';
+import { baseline, checkVersion, majorFile, project, projectVersion } from './version.mjs';
+import { api, git, initial, pin, receipts, repo, shaPattern } from './github.mjs';
 
-const { RELEASE_SHA: sha, PR, MODE, GITHUB_SHA } = process.env;
-if (!shaPattern.test(sha)) throw Error('Invalid candidate SHA');
-if (MODE === 'rollback') {
-  if (previous() !== sha) throw Error('Rollback target changed');
-} else {
-  if (!/^[0-9]+$/.test(PR)) throw Error('Missing PR number');
-  const verify = () => checkPR(api('pulls/' + PR), sha);
-  verify();
-  // Only the trusted version of the CI definition can satisfy the release gate.
-  if (git('diff', '--name-only', GITHUB_SHA, sha, '--', '.github/workflows/test.yml')) {
-    throw Error('Update the branch with the reviewed main test workflow first');
+export const appPaths = ['ios/GainsChat', 'ios/GainsChat.xcodeproj', 'ios/GainsCore/Sources', 'ios/GainsCore/Package.swift'];
+export const chatPaths = ['functions', ':(glob,exclude)functions/**/*.test.js', ':(glob,exclude)functions/**/*.md'];
+export const changed = (base, sha, paths) =>
+  Boolean(git('diff', '--name-only', '--no-renames', base, sha, '--', ...paths));
+
+export function planBeta(sha) {
+  const base = baseline(sha);
+  const last = receipts('beta', sha)[0] ?? initial;
+  const version = projectVersion(git('show', sha + ':' + project));
+  const app = changed(base.sha, sha, appPaths);
+  const backend = changed(last.sha, sha, chatPaths);
+  if (app) {
+    const major = changed(base.sha, sha, [majorFile]) ? git('show', sha + ':' + majorFile) : '';
+    checkVersion(base, sha, version, major);
   }
-  await checks(sha);
-  verify();
+  return { app, backend, version };
 }
-const candidate = projectVersion(git('show', sha + ':' + project));
-if (MODE !== 'rollback') checkVersion(baseline(), sha, candidate, process.env.MAJOR_VERSION);
-appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + candidate + '\n');
 
-const tag = 'refs/tags/testflight-' + sha;
-const existing = api('git/matching-refs/' + tag.slice(5)).find(r => r.ref === tag);
-if (existing) {
-  if (existing.object.sha !== sha) throw Error('Tag mismatch');
-} else {
-  if (MODE === 'rollback') throw Error('Missing previous release tag');
-  gh('api', '-X', 'POST', 'repos/' + repo + '/git/refs', '-f', 'ref=' + tag, '-f', 'sha=' + sha);
+export function verifyPromotion(branch, sha) {
+  const target = branch.match(/^promote\/([a-f0-9]{40})$/)?.[1];
+  if (!target || git('rev-parse', 'refs/tags/verified-beta-' + target) !== target ||
+      git('rev-parse', target + '^{tree}') !== git('rev-parse', sha + '^{tree}')) {
+    throw Error('Promote the exact contents of a verified beta snapshot');
+  }
+  return target;
 }
+
+export function productionPlan(sha) {
+  const owner = repo.split('/')[0];
+  const pr = api('commits/' + sha + '/pulls').find(p => p.base.ref === 'main' && p.merged_at &&
+    p.merge_commit_sha === sha && p.head.repo?.full_name === repo);
+  if (!pr || api('pulls/' + pr.number).merged_by?.login !== owner) throw Error('Owner promotion required');
+  verifyPromotion(pr.head.ref, sha);
+  const last = receipts('production', sha)[0];
+  return { backend: !last || changed(last.sha, sha, chatPaths) };
+}
+
+function main(command) {
+  const { GITHUB_SHA: sha, GITHUB_REF: ref, GITHUB_BASE_REF: base, GITHUB_HEAD_REF: head,
+    GITHUB_OUTPUT: output, GITHUB_EVENT_NAME: event, GITHUB_ACTOR: actor } = process.env;
+  if (!shaPattern.test(sha) || git('rev-parse', 'HEAD') !== sha) throw Error('Checkout mismatch');
+  if (command === 'pr' && event === 'pull_request') {
+    if (base === 'main') verifyPromotion(head, sha);
+    if (base === 'beta') console.log(planBeta(sha));
+    return;
+  }
+  const branch = ref === 'refs/heads/beta' ? 'beta' : ref === 'refs/heads/main' ? 'main' : '';
+  if (!branch || event !== 'push' || actor !== repo.split('/')[0] ||
+      (command === 'plan' && api('git/ref/heads/' + branch).object.sha !== sha)) {
+    throw Error('Only the current protected branch head may deploy');
+  }
+  if (command === 'record') {
+    if (branch === 'beta' && process.env.APP === 'true') {
+      if (!/^\d+$/.test(process.env.BUILD)) throw Error('Missing verified Apple build number');
+      pin('verified-app-' + sha + '-' + process.env.BUILD, sha);
+    }
+    pin('verified-' + (branch === 'beta' ? 'beta' : 'production') + '-' + sha, sha);
+    return;
+  }
+  if (command !== 'plan') throw Error('Unknown release step');
+  const plan = branch === 'beta' ? planBeta(sha) : productionPlan(sha);
+  if (plan.app) pin('testflight-' + sha, sha);
+  console.log(plan);
+  for (const [key, value] of Object.entries(plan)) appendFileSync(output, key + '=' + value + '\n');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv[2]);

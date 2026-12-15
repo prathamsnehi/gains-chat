@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { checkVersion, lastReleaseSHA, nextVersion, project, projectVersion, versionedProject } from './version.mjs';
+import { checkVersion, nextVersion, project, projectVersion, versionedProject } from './version.mjs';
 
 const base = { sha: 'a'.repeat(40), version: '3.1.1' };
 const candidate = 'b'.repeat(40);
@@ -27,16 +27,7 @@ test('major requires an exact matching request for the next X.0.0', () => {
   assert.throws(() => checkVersion(base, candidate, '3.1.2', '4.0.0'));
 });
 
-test('a retry reuses the shipped SHA, and failures and rollbacks never reset the baseline', () => {
-  const run = (mode, sha) => ({ display_title: 'TestFlight ' + mode + ' ' + sha,
-    conclusion: 'success', head_branch: 'main' });
-  const skipped = [
-    { ...run('release', candidate), conclusion: 'failure' },
-    { ...run('release', candidate), head_branch: 'topic' },
-    run('rollback', candidate)
-  ];
-  assert.throws(() => lastReleaseSHA(skipped));
-  assert.equal(lastReleaseSHA([...skipped, run('retry', base.sha), run('release', candidate)]), base.sha);
+test('a retry reuses the shipped SHA and version', () => {
   checkVersion(base, base.sha, base.version);
   assert.throws(() => checkVersion(base, base.sha, '3.1.2'));
 });
