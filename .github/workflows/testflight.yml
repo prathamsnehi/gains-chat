@@ -11,6 +11,10 @@ on:
       pr:
         description: Open PR number (omit on rollback)
         type: string
+      major_version:
+        description: Exact X.0.0 only when explicitly requested by the owner
+        type: string
+        required: false
       mode:
         description: Release operation
         type: choice
@@ -29,6 +33,8 @@ env:
 
 jobs:
   validate:
+    outputs:
+      version: ${{ steps.gate.outputs.version }}
     if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -53,8 +59,10 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: node scripts/release/apple.mjs check
-      - name: Check PR and tests, then pin the commit
+      - name: Check PR, tests and version, then pin the commit
+        id: gate
         env:
+          MAJOR_VERSION: ${{ inputs.major_version }}
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr }}
         run: node scripts/release/gate.mjs
@@ -90,7 +98,7 @@ jobs:
         run: scripts/release/backend deploy
 
   deliver:
-    needs: backend
+    needs: [validate, backend]
     runs-on: ubuntu-24.04
     environment: testflight
     timeout-minutes: 105
@@ -100,6 +108,7 @@ jobs:
           persist-credentials: false
       - name: Archive, upload, and confirm tester access
         env:
+          EXPECTED_VERSION: ${{ needs.validate.outputs.version }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}

@@ -5,12 +5,29 @@ project=gains-chat-beta
 number=27482538556
 deployer="testflight@$project.iam.gserviceaccount.com"
 runtime="$number-compute@developer.gserviceaccount.com"
+appspot="$project@appspot.gserviceaccount.com"
 cloud() { gcloud --project="$project" "$@"; }
 [[ "$(cloud projects describe "$project" --format='value(projectNumber)')" == "$number" ]]
 cloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
   cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  run.googleapis.com secretmanager.googleapis.com firebaseappcheck.googleapis.com compute.googleapis.com
+  run.googleapis.com secretmanager.googleapis.com firebaseappcheck.googleapis.com \
+  pubsub.googleapis.com eventarc.googleapis.com firebaseextensions.googleapis.com cloudbilling.googleapis.com
+for service in eventarc.googleapis.com pubsub.googleapis.com; do
+  cloud beta services identity create --service="$service"
+done
 cloud secrets versions describe latest --secret TOKENROUTER_API_KEY --format='value(state)' | grep -qx ENABLED
+
+# The Firebase CLI checks actAs on App Engine even for a v2 function on Compute.
+# Refuse to delegate either default account while it has broad project privileges.
+privileged=$(cloud projects get-iam-policy "$project" --flatten='bindings[].members' \
+  --filter='bindings.role:(roles/owner roles/editor)' --format='value(bindings.members)')
+for account in "$runtime" "$appspot"; do
+  cloud iam service-accounts describe "$account" >/dev/null
+  if grep -Fxq "serviceAccount:$account" <<< "$privileged"; then
+    echo "Review and remove broad project access for $account before delegating it." >&2
+    exit 1
+  fi
+done
 
 cloud iam service-accounts describe "$deployer" >/dev/null 2>&1 ||
   cloud iam service-accounts create testflight --display-name="Beta chat deployer"
@@ -18,8 +35,10 @@ for role in cloudfunctions.admin firebase.viewer serviceusage.serviceUsageConsum
   cloud projects add-iam-policy-binding "$project" --member="serviceAccount:$deployer" \
     --role="roles/$role" --condition=None --quiet >/dev/null
 done
-cloud iam service-accounts add-iam-policy-binding "$runtime" --role=roles/iam.serviceAccountUser \
-  --member="serviceAccount:$deployer" >/dev/null
+for account in "$runtime" "$appspot"; do
+  cloud iam service-accounts add-iam-policy-binding "$account" --role=roles/iam.serviceAccountUser \
+    --member="serviceAccount:$deployer" >/dev/null
+done
 cloud secrets add-iam-policy-binding TOKENROUTER_API_KEY --role=roles/secretmanager.viewer \
   --member="serviceAccount:$deployer" >/dev/null
 cloud secrets add-iam-policy-binding TOKENROUTER_API_KEY --role=roles/secretmanager.secretAccessor \

@@ -1,7 +1,7 @@
 # Internal TestFlight previews
 
 Use Node 24+, git and a current GitHub CLI signed in as the repository owner.
-Push a clean feature branch to this repository. Include a short, nonprivate
+Prepare the version below before committing and pushing a clean feature branch. Include a short, nonprivate
 `ios/TestFlight/WhatToTest.en-US.txt` or the build uses the last commit title.
 Run `./scripts/testflight`. The command opens or reuses a draft PR, waits for
 push checks, and dispatches the workflow on main. Once dispatched the job
@@ -25,6 +25,33 @@ alerts. A [Functions spend cap](https://firebase.google.com/docs/projects/billin
 can pause service, but enforcement can lag. Build, storage and TokenRouter
 costs fall outside that pause. Check the dedicated key's budget separately.
 
+## Choosing the app version
+
+The agent chooses one bump for the combined changes since the last successful
+TestFlight release. Prepare it on the feature branch before the final commit
+and tests. Include the updated Xcode project with the change.
+
+| Change | Preparation | Example |
+| --- | --- | --- |
+| Bug fix, small polish, or maintenance | `./scripts/testflight version patch` | 3.1.1 → 3.1.2 |
+| New feature or meaningful improvement | `./scripts/testflight version minor` | 3.1.1 → 3.2.0 |
+| Owner explicitly requests the next major | `./scripts/testflight version 4.0.0` | 3.1.1 → 4.0.0 |
+
+Use patch when uncertain. Even a large redesign needs explicit user direction
+to advance the major. For ordinary previews run `./scripts/testflight`.
+For an approved major, pass the same number at dispatch, for example
+`./scripts/testflight release --major 4.0.0`. If that attempt fails, reuse
+the commit with `./scripts/testflight retry --major 4.0.0`.
+
+The helper reads the project at the last successful non-rollback release SHA
+from GitHub. Repeating preparation against the same release gives the same
+number. Debug, Release and Beta share that marketing version. Xcode Cloud
+continues to assign the build number in parentheses. A retry reuses its
+version, and a rollback uses the original version without resetting the
+sequence. If another branch ships first, rerun preparation, commit and push
+the refreshed version. The workflow rechecks the sequence before tagging
+and checks the delivered version against the tested commit.
+
 ## One-time setup
 
 1. Review and merge the infrastructure PR. Incorporate main into the candidate.
@@ -36,6 +63,11 @@ costs fall outside that pause. Check the dedicated key's budget separately.
    of `firebase functions:secrets:set TOKENROUTER_API_KEY --project gains-chat-beta`.
    Run `scripts/release/setup-google` with the project owner's gcloud login
    (Cloud Shell works). This provisions beta-only GitHub OIDC access.
+   The CLI checks both default service accounts, even though only the Compute
+   account runs chat. Review any automatic Editor grants before delegation.
+   Before the first noninteractive deploy, ensure the beta project's
+   `us-central1` Docker repository `gcf-artifacts` has a cleanup policy.
+   The current project deletes function build images after one day.
 3. In [App Store Connect](https://appstoreconnect.apple.com/apps/6744004900)
    create the internal group **Personal**, add yourself, and accept the invitation.
    Connect Xcode Cloud to the repository in Xcode. Use the existing app record.

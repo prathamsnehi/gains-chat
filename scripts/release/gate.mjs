@@ -1,3 +1,5 @@
+import { appendFileSync } from 'node:fs';
+import { baseline, checkVersion, project, projectVersion } from './version.mjs';
 import { api, checkPR, checks, gh, git, previous, repo, shaPattern } from './github.mjs';
 
 const { RELEASE_SHA: sha, PR, MODE, GITHUB_SHA } = process.env;
@@ -15,6 +17,10 @@ if (MODE === 'rollback') {
   await checks(sha);
   verify();
 }
+const candidate = projectVersion(git('show', sha + ':' + project));
+if (MODE !== 'rollback') checkVersion(baseline(), sha, candidate, process.env.MAJOR_VERSION);
+appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + candidate + '\n');
+
 const tag = 'refs/tags/testflight-' + sha;
 const existing = api('git/matching-refs/' + tag.slice(5)).find(r => r.ref === tag);
 if (existing) {
