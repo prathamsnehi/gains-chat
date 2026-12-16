@@ -14,16 +14,49 @@ enum SyncState: Equatable {
 
 @MainActor
 final class TrainingStore: ObservableObject {
-    @Published private(set) var exercises: [KnownExercise] = []
-    @Published private(set) var lifts: [LiftRecord] = []
+    @Published private(set) var exercises: [KnownExercise] = [] {
+        didSet { cachedTrends = nil }
+    }
+    @Published private(set) var lifts: [LiftRecord] = [] {
+        didSet {
+            // Rebuild on writes, including backdated edits, undo and iCloud imports.
+            histories = Dictionary(grouping: lifts, by: \.exerciseID).mapValues(newestFirst)
+            liftOffsets = Dictionary(lifts.indices.map { (lifts[$0].id, $0) }, uniquingKeysWith: { first, _ in first })
+            invalidateEstimates()
+        }
+    }
+    private var histories: [String: [LiftRecord]] = [:]
+    private var liftOffsets: [String: Int] = [:]
+    private var cachedTrends: [ExerciseTrend]?
+    private var cachedAnalyses: [String: SetAnalysis] = [:]
+
+    private func invalidateEstimates() {
+        cachedTrends = nil
+        cachedAnalyses.removeAll()
+    }
+
+    func lift(id: String) -> LiftRecord? {
+        liftOffsets[id].map { lifts[$0] }
+    }
+
     @Published private(set) var bodyweight: BodyweightReading?
     @Published private(set) var bodyweightSamples: [BodyweightSample] = []
     @Published private(set) var syncState: SyncState = .checking
     @Published private(set) var syncRefreshing = false
     @Published private(set) var syncSummary = "Checking iCloud…"
 
-    @Published var unit: WeightUnit { didSet { defaults.set(unit.rawValue, forKey: "displayUnit") } }
-    @Published var formula: MaxFormula { didSet { defaults.set(formula.rawValue, forKey: "maxFormula") } }
+    @Published var unit: WeightUnit {
+        didSet {
+            defaults.set(unit.rawValue, forKey: "displayUnit")
+            invalidateEstimates()
+        }
+    }
+    @Published var formula: MaxFormula {
+        didSet {
+            defaults.set(formula.rawValue, forKey: "maxFormula")
+            invalidateEstimates()
+        }
+    }
     @Published private var visits: [String: Double]
     private func score(_ date: Date) -> Double {
         exp(-max(0, Date().timeIntervalSince(date)) / (86400 * 30))
@@ -43,7 +76,7 @@ final class TrainingStore: ObservableObject {
     }
 
     func history(_ id: String) -> [LiftRecord] {
-        newestFirst(lifts.filter { $0.exerciseID == id })
+        histories[id] ?? []
     }
 
     private func newestFirst(_ sets: [LiftRecord]) -> [LiftRecord] {
@@ -54,8 +87,7 @@ final class TrainingStore: ObservableObject {
 
     func points(_ id: String, range: ChartRange) -> [ChartPoint] {
         let now = Date.now
-        let sets = lifts.filter { $0.exerciseID == id && range.contains($0.performedAt, now: now) }
-        let ordered = newestFirst(sets).reversed()
+        let ordered = history(id).reversed().filter { range.contains($0.performedAt, now: now) }
         let numbers = WorkoutDay.numbers(oldestFirst: ordered, date: \.performedAt)
         return ordered.compactMap { set in
             var point = chartPoint(for: set)
@@ -65,14 +97,19 @@ final class TrainingStore: ObservableObject {
     }
 
     func trends(matching query: String) -> [ExerciseTrend] {
-        let grouped = Dictionary(grouping: lifts, by: \.exerciseID)
+        if cachedTrends == nil { cachedTrends = buildTrends() }
+        let trends = cachedTrends ?? []
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return exercises.compactMap { exercise -> ExerciseTrend? in
-            guard let sets = grouped[exercise.id],
-                  search.isEmpty || ([exercise.name] + exercise.aliases).contains(where: {
-                      $0.localizedCaseInsensitiveContains(search)
-                  }) else { return nil }
-            let recent = newestFirst(sets).prefix(ExerciseTrend.sessionLimit)
+        guard !search.isEmpty else { return trends }
+        return trends.filter { trend in
+            trend.exercise.name.localizedCaseInsensitiveContains(search) ||
+                trend.exercise.aliases.contains { $0.localizedCaseInsensitiveContains(search) }
+        }
+    }
+
+    private func buildTrends() -> [ExerciseTrend] {
+        exercises.compactMap { exercise -> ExerciseTrend? in
+            let recent = history(exercise.id).prefix(ExerciseTrend.sessionLimit)
             guard let latest = recent.first else { return nil }
             let points = recent.reversed().compactMap { chartPoint(for: $0) }
             return ExerciseTrend(exercise: exercise, lastPerformed: latest.performedAt, points: points)
@@ -129,14 +166,21 @@ final class TrainingStore: ObservableObject {
     }
 
     func analysis(for set: LiftRecord) -> SetAnalysis {
-        SetAnalysisBuilder.make(set: set, history: lifts, unit: unit, formula: formula)
+        if let cached = cachedAnalyses[set.id], cached.records.last == set { return cached }
+        let result = SetAnalysisBuilder.make(set: set, newestFirst: history(set.exerciseID), unit: unit, formula: formula)
+        if lift(id: set.id) == set { cachedAnalyses[set.id] = result }
+        return result
     }
 
     /// Latest estimate minus the one before it, in the display unit.
     func movement(for exerciseID: String) -> Double? {
-        let estimates = history(exerciseID).reversed().compactMap { $0.estimate(unit: unit, formula: formula) }
-        guard estimates.count >= 2 else { return nil }
-        return estimates[estimates.count - 1] - estimates[estimates.count - 2]
+        var latest: Double?
+        for set in history(exerciseID) {
+            guard let value = set.estimate(unit: unit, formula: formula) else { continue }
+            if let latest { return latest - value }
+            latest = value
+        }
+        return nil
     }
 
     func bestEstimate(for exerciseID: String) -> (id: String, value: Double)? {

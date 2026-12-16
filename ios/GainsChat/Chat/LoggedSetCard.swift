@@ -7,7 +7,7 @@ struct LoggedSetCard: View {
     var isCorrection: Bool
     var analysis: SetAnalysis
     var insight: ChatMessage.Insight?
-    @ObservedObject var chat: ChatStore
+    let chat: ChatStore
     var busy: Bool
     var revealReady: Bool = true
     var edit: () -> Void
@@ -35,7 +35,7 @@ struct LoggedSetCard: View {
         self.isCorrection = isCorrection
         self.analysis = analysis
         self.insight = insight
-        _chat = ObservedObject(wrappedValue: chat)
+        self.chat = chat
         self.busy = busy
         self.revealReady = revealReady
         self.edit = edit

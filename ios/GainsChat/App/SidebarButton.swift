@@ -8,7 +8,7 @@ struct SidebarButton: ToolbarContent {
     @ScaledMetric(relativeTo: .body) private var bottomWidth: CGFloat = 12
 
     var body: some ToolbarContent {
-        let active = isSectionActive
+        let recordCenter = isSectionActive && !toolbar.isOpen && !toolbar.dragging
         ToolbarItem(placement: .topBarLeading) {
             Button(action: action) {
                 VStack(alignment: .leading, spacing: 4.5) {
@@ -20,11 +20,11 @@ struct SidebarButton: ToolbarContent {
                 .contentShape(Rectangle())
                 .opacity(toolbar.isOpen ? 0 : 1)
                 .onGeometryChange(for: CGPoint?.self) { proxy in
-                    guard active else { return nil }
+                    guard recordCenter else { return nil }
                     let frame = proxy.frame(in: .global)
                     return CGPoint(x: frame.midX, y: frame.midY)
                 } action: { center in
-                    if let center { toolbar.reportCenter(center) }
+                    if let center { toolbar.position?.center = center }
                 }
             }
             .accessibilityLabel("Open navigation")
@@ -34,7 +34,14 @@ struct SidebarButton: ToolbarContent {
 
 struct SidebarToolbarContext {
     var isOpen = false
-    var reportCenter: (CGPoint) -> Void = { _ in }
+    var dragging = false
+    var position: Position?
+
+    // Toolbars are hosted outside the named SwiftUI coordinate space. Remember
+    // the resting center without invalidating any view as the toolbar moves.
+    @MainActor final class Position {
+        var center: CGPoint?
+    }
 }
 
 extension EnvironmentValues {

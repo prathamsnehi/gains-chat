@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ChatTranscript: View {
     @ObservedObject var chat: ChatStore
-    @ObservedObject var training: TrainingStore
+    let training: TrainingStore
     var prefill: ((String) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -11,7 +11,6 @@ struct ChatTranscript: View {
     @State private var inFlight = false
     @State private var visibleStart: Int?
     @State private var needsInitialScroll: Bool
-    @State private var initialContentSize: CGSize = .zero
     @Namespace private var viewportSpace
     @Namespace private var transcriptEnd
 
@@ -80,8 +79,19 @@ struct ChatTranscript: View {
                             .id(transcriptEnd)
                     }
                     .padding(.horizontal, inset)
-                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-                        if needsInitialScroll { initialContentSize = size }
+                    .background {
+                        // Lazy history can revise its height on launch. Retry the bottom
+                        // anchor locally without feeding each measurement through the transcript.
+                        if needsInitialScroll {
+                            GeometryReader { content in
+                                Color.clear.task(id: content.size.height) {
+                                    guard content.size.height > 0, !Task.isCancelled else { return }
+                                    proxy.scrollTo(transcriptEnd, anchor: .bottom)
+                                    try? await Task.sleep(for: .milliseconds(150))
+                                    if !Task.isCancelled { needsInitialScroll = false }
+                                }
+                            }
+                        }
                     }
                 }
                 .coordinateSpace(name: viewportSpace)
@@ -106,13 +116,6 @@ struct ChatTranscript: View {
                     guard let liftingID else { return }
                     await present(liftingID, using: proxy)
                 }
-                .task(id: initialContentSize) {
-                    guard needsInitialScroll, initialContentSize.height > 0 else { return }
-                    proxy.scrollTo(transcriptEnd, anchor: .bottom)
-                    // On launch, the lazy history can revise its height after the first scroll.
-                    try? await Task.sleep(for: .milliseconds(150))
-                    if !Task.isCancelled { needsInitialScroll = false }
-                }
                 .onChange(of: messages.last?.id) { _ in
                     needsInitialScroll = false
                     if messages.isEmpty { visibleStart = nil }
@@ -128,44 +131,34 @@ struct ChatTranscript: View {
 
     private struct RowItem: Identifiable {
         let message: ChatMessage
-        let dayChanged: Bool
-        let topPadding: CGFloat
+        let index: Int
         var id: String { message.id }
     }
 
-    private func rowItems(for slice: ArraySlice<ChatMessage>, in all: [ChatMessage]) -> [RowItem] {
-        slice.indices.map { index in
-            let message = all[index]
-            let previous = index > all.startIndex ? all[index - 1] : nil
-            let dayChanged = previous.map { !Calendar.current.isDate($0.createdAt, inSameDayAs: message.createdAt) } ?? false
-            let topPadding: CGFloat
-            if index == all.startIndex {
-                topPadding = inset
-            } else if dayChanged {
-                topPadding = 12
-            } else if message.role == .user {
-                topPadding = 24
-            } else {
-                topPadding = 12
-            }
-            return RowItem(message: message, dayChanged: dayChanged, topPadding: topPadding)
-        }
-    }
-
     private func rows(_ slice: ArraySlice<ChatMessage>, in all: [ChatMessage]) -> some View {
-        ForEach(rowItems(for: slice, in: all)) { item in
+        // Keep stable IDs, but only compare dates when the lazy stack needs the row.
+        let items = slice.indices.lazy.map { RowItem(message: all[$0], index: $0) }
+        let busy = chat.activity != nil
+        return ForEach(items) { item in
+            let first = item.index == all.startIndex
+            let dayChanged = !first && !Calendar.current.isDate(
+                all[item.index - 1].createdAt, inSameDayAs: item.message.createdAt
+            )
+            let gap: CGFloat = item.message.role == .user && !dayChanged ? 24 : 12
             VStack(alignment: .leading, spacing: 0) {
-                if item.dayChanged {
+                if dayChanged {
                     dayDivider(for: item.message.createdAt)
                 }
                 ChatMessageRow(
                     message: item.message,
                     training: training,
                     chat: chat,
+                    busy: busy,
+                    isLast: item.id == all.last?.id,
                     revealReady: true,
                     isLatestTurn: false
                 )
-                .padding(.top, item.topPadding)
+                .padding(.top, first ? inset : gap)
             }
             .id(item.id)
         }
@@ -251,6 +244,8 @@ struct ChatTranscript: View {
                     message: message,
                     training: training,
                     chat: chat,
+                    busy: chat.activity != nil,
+                    isLast: message.id == messages.last?.id,
                     revealReady: !sending,
                     isLatestTurn: true
                 )

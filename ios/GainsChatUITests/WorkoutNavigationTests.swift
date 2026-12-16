@@ -76,6 +76,23 @@ final class WorkoutNavigationTests: XCTestCase {
     }
 
     @MainActor
+    func testTappingTranscriptDismissesKeyboardAndKeepsDraft() throws {
+        let app = XCUIApplication()
+        launch(app, sets: [])
+        let draft = app.descendants(matching: .any)["chatDraft"].firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10))
+        draft.tap()
+        draft.typeText("unsent set")
+        let keyboard = app.keyboards.firstMatch
+        try XCTSkipUnless(keyboard.waitForExistence(timeout: 3), "Requires the software keyboard")
+        app.staticTexts["Log a top set"].tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(draft.value as? String, "unsent set")
+        draft.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testSidebarDragAndTapOutside() {
         let app = XCUIApplication()
         app.launchArguments = ["--workout-ui-test"]
@@ -271,6 +288,14 @@ final class WorkoutNavigationTests: XCTestCase {
         let history = app.staticTexts["History"]
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         XCTAssertTrue(history.isHittable)
+        let question = app.descendants(matching: .any)["askAboutLift"].firstMatch
+        question.tap()
+        question.typeText("unsent question")
+        let keyboard = app.keyboards.firstMatch
+        let softwareKeyboard = keyboard.exists
+        history.tap()
+        if softwareKeyboard { XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5)) }
+        XCTAssertEqual(question.value as? String, "unsent question")
         let estimate = app.staticTexts["Estimated 1RM"].firstMatch
         XCTAssertFalse(estimate.exists && estimate.isHittable)
         let exerciseBar = app.navigationBars.matching(identifier: exercise)

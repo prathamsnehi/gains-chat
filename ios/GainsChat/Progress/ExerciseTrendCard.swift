@@ -57,8 +57,7 @@ struct ExerciseTrendCard: View {
                     .layoutPriority(1)
 
                     if trend.points.count >= 2 {
-                        TrendSparkline(points: trend.points)
-                            .accessibilityHidden(true)
+                        TrendSparkline(values: trend.points.map(\.estimatedOneRepMax))
                     } else {
                         baselineSparkline
                     }

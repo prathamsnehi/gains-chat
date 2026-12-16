@@ -247,6 +247,35 @@ final class WorkoutFlowTests: XCTestCase {
         XCTAssertTrue(training.trends(matching: "bp").isEmpty)
     }
 
+    func testHistoryIndexAndChatAnalysisTrackChanges() throws {
+        let training = library()
+        var command = LogCommand(exerciseID: "bench", name: "Bench", aliases: ["bp"],
+                                 weight: 100, reps: 5, unit: .lb)
+        var prior = try training.apply(command, date: .now.addingTimeInterval(-86400))
+        command.weight = 120
+        let latest = try training.apply(command)
+        XCTAssertEqual(training.lift(id: latest.id), latest)
+        XCTAssertTrue(training.analysis(for: latest).isAllTimePR)
+        XCTAssertGreaterThan(try XCTUnwrap(training.movement(for: "bench")), 0)
+
+        prior.weight = 130
+        try training.update(prior)
+        XCTAssertEqual(training.lift(id: prior.id), prior)
+        XCTAssertFalse(training.analysis(for: latest).isAllTimePR)
+        XCTAssertLessThan(try XCTUnwrap(training.movement(for: "bench")), 0)
+        training.unit = .kg
+        XCTAssertEqual(training.analysis(for: latest).unit, .kg)
+        training.formula = .brzycki
+        XCTAssertEqual(training.analysis(for: latest).formula, .brzycki)
+
+        try training.delete(prior)
+        XCTAssertNil(training.lift(id: prior.id))
+        XCTAssertEqual(training.analysis(for: latest).records, [latest])
+        XCTAssertNil(training.movement(for: "bench"))
+        training.reload()
+        XCTAssertEqual(training.history("bench").map(\.id), [latest.id])
+    }
+
     func testProgressPreviewUsesLastFiveSessionsInPerformanceOrder() throws {
         let training = library()
         let now = Date.now

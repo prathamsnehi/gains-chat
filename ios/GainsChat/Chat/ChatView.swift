@@ -3,7 +3,7 @@ import GainsCore
 
 struct ChatView: View {
     @ObservedObject var chat: ChatStore
-    @ObservedObject var training: TrainingStore
+    let training: TrainingStore
     var openSidebar: () -> Void
     @State private var draft = ""
     @State private var presentedUndo: ChatMessage?

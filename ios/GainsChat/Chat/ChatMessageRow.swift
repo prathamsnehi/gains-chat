@@ -4,7 +4,9 @@ import GainsCore
 struct ChatMessageRow: View {
     let message: ChatMessage
     @ObservedObject var training: TrainingStore
-    @ObservedObject var chat: ChatStore
+    let chat: ChatStore
+    let busy: Bool
+    let isLast: Bool
     var revealReady: Bool = true
     var isLatestTurn: Bool = true
     @State private var editing: LiftRecord?
@@ -27,17 +29,17 @@ struct ChatMessageRow: View {
         if message.role == .user {
             SentMessageBubble(text: message.text)
         } else {
-            let busy = chat.activity != nil
+            let text = visibleText
             let isRemovalPreview = message.attachment == .preview && message.action?.removesRecords() == true
             VStack(alignment: .leading, spacing: 10) {
-                if !isExerciseCompletion, !isRemovalPreview, !visibleText.isEmpty {
-                    formattedText(visibleText)
+                if !isExerciseCompletion, !isRemovalPreview, !text.isEmpty {
+                    formattedText(text)
                         .lineSpacing(3)
                         .textSelection(.enabled)
                 }
                 switch message.attachment {
                 case .record(let id, let before):
-                    if let set = training.lifts.first(where: { $0.id == id }) {
+                    if let set = training.lift(id: id) {
                         LoggedSetCard(
                             messageID: message.id,
                             set: set,
@@ -56,8 +58,8 @@ struct ChatMessageRow: View {
                 case .preview:
                     if let action = message.action {
                         ChangePreview(action: action, training: training,
-                                      active: isLatestTurn && !busy && chat.messages.last?.id == message.id,
-                                      removalPrompt: isRemovalPreview && !visibleText.isEmpty ? visibleText : nil) {
+                                      active: isLatestTurn && !busy && isLast,
+                                      removalPrompt: isRemovalPreview && !text.isEmpty ? text : nil) {
                             chat.confirm(message.id, accept: $0)
                         }
                     }
@@ -159,7 +161,7 @@ struct ChatMessageRow: View {
                     }
                     .opacity(isLatestTurn ? 1 : 0.45)
                 case .retry(let turn):
-                    if chat.messages.last?.id == message.id {
+                    if isLast {
                         compactPillButton("Retry", systemImage: "arrow.clockwise", disabled: busy) {
                             Haptics.impact(.light)
                             chat.retry(turn)
