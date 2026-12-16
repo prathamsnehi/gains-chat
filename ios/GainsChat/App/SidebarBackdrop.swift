@@ -1,13 +1,8 @@
 import SwiftUI
 
 struct SidebarBackdrop: View {
-    let isVisible: Bool
-    var progress: CGFloat = 1
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var start = Date.now
 
     var body: some View {
         AppPalette.surface
@@ -26,13 +21,11 @@ struct SidebarBackdrop: View {
                             startRadius: 12,
                             endRadius: 340
                         )
-                        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isVisible || reduceMotion || scenePhase != .active)) { timeline in
-                            let time = reduceMotion ? 0 : timeline.date.timeIntervalSince(start)
-                            Canvas { context, size in
-                                Self.drawWaves(in: context, size: size, time: time, dark: dark)
-                            }
-                            .opacity((dark ? 0.34 : 0.24) * Double(0.35 + 0.65 * min(1, max(0, progress))))
+                        // Draw the artwork once at layout size. The drawer supplies the parallax.
+                        Canvas { context, size in
+                            Self.drawWaves(in: context, size: size, dark: dark)
                         }
+                        .opacity(dark ? 0.34 : 0.24)
                         .mask {
                             LinearGradient(
                                 stops: [
@@ -53,7 +46,7 @@ struct SidebarBackdrop: View {
             .accessibilityHidden(true)
     }
 
-    private static func drawWaves(in context: GraphicsContext, size: CGSize, time: Double, dark: Bool) {
+    private static func drawWaves(in context: GraphicsContext, size: CGSize, dark: Bool) {
         guard size.width > 0, size.height > 0 else { return }
         let ramp = Array(".:-=+*#%@")
         let font = Font.system(size: 16, weight: .semibold, design: .monospaced)
@@ -72,11 +65,11 @@ struct SidebarBackdrop: View {
         let startY = size.height * 0.32
         for x in stride(from: 6.0, through: size.width + 12, by: 14) {
             let u = x / size.width
-            let crest = 0.77 - 0.17 * u + 0.075 * sin(4.4 * u - 0.45 * time)
-            let echo = 0.85 + 0.095 * cos(3.7 * u + 0.32 * time)
+            let crest = 0.77 - 0.17 * u + 0.075 * sin(4.4 * u)
+            let echo = 0.85 + 0.095 * cos(3.7 * u)
             for y in stride(from: startY, through: size.height + 16, by: 20) {
                 let v = y / size.height
-                let ripple = 0.016 * sin(7.5 * u + 16 * v - 0.6 * time)
+                let ripple = 0.016 * sin(7.5 * u + 16 * v)
                 let main = (v - crest + ripple) / 0.085
                 let lower = (v - echo - ripple) / 0.07
                 let upper = (v - crest + 0.38) / 0.11

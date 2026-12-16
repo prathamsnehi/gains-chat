@@ -2,8 +2,6 @@ import SwiftUI
 
 struct SyncStatusButton: View {
     @ObservedObject var training: TrainingStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulseToken = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -23,18 +21,6 @@ struct SyncStatusButton: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
-                if training.syncRefreshing {
-                    ProgressView()
-                        .controlSize(.small)
-                }
-            }
-            .overlay {
-                if pulseToken > 0, !reduceMotion {
-                    AsciiPulseView(style: .reveal, reduceMotion: false)
-                        .id(pulseToken)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
             }
 
             Button(action: refresh) {
@@ -44,6 +30,7 @@ struct SyncStatusButton: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
+        .transaction { $0.disablesAnimations = true }
     }
 
     private var statusIcon: String {
@@ -77,7 +64,6 @@ struct SyncStatusButton: View {
         Haptics.selection()
         Task {
             await training.refreshSyncStatus()
-            pulseToken += 1
         }
     }
 }

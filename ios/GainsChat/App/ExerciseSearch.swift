@@ -6,6 +6,7 @@ struct ExerciseSearch: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
             content
+                .scrollDismissesKeyboard(.interactively)
                 .searchable(text: $query, prompt: "Search exercises")
                 .toolbar {
                     DefaultToolbarItem(kind: .search, placement: .bottomBar)

@@ -1,61 +1,60 @@
-import Charts
 import SwiftUI
-import GainsCore
 
+/// Static five-session previews need no axes, chart layout or selection machinery.
 struct TrendSparkline: View {
-    let points: [ChartPoint]
+    let values: [Double]
+    var showsPrevious = false
 
     var body: some View {
-        let domain = ChartGeometry.paddedDomain(for: points.map(\.estimatedOneRepMax))
-        let enumerated = Array(points.enumerated())
+        Canvas { context, size in
+            guard values.count >= 2, size.width > 12 else { return }
+            let domain = ChartGeometry.paddedDomain(for: values)
+            let span = domain.upperBound - domain.lowerBound
+            let step = (size.width - 12) / CGFloat(values.count - 1)
+            let points = values.enumerated().map { index, value in
+                CGPoint(x: 6 + step * CGFloat(index),
+                        y: size.height * CGFloat((domain.upperBound - value) / span))
+            }
+            guard let first = points.first, let last = points.last else { return }
 
-        Chart {
-            ForEach(enumerated, id: \.element.id) { index, point in
-                AreaMark(
-                    x: .value("Session", index),
-                    yStart: .value("Floor", domain.lowerBound),
-                    yEnd: .value("Estimated 1RM", point.estimatedOneRepMax)
-                )
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [AppPalette.accent.opacity(0.16), .clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
+            if showsPrevious {
+                let y = points[points.count - 2].y
+                var rule = Path()
+                rule.move(to: CGPoint(x: 0, y: y))
+                rule.addLine(to: CGPoint(x: size.width, y: y))
+                context.stroke(rule, with: .color(.secondary.opacity(0.28)),
+                               style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
 
-            ForEach(enumerated, id: \.element.id) { index, point in
-                LineMark(
-                    x: .value("Session", index),
-                    y: .value("Estimated 1RM", point.estimatedOneRepMax)
-                )
-                .foregroundStyle(AppPalette.accent)
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            var line = Path()
+            line.addLines(points)
+            var area = line
+            area.addLine(to: CGPoint(x: last.x, y: size.height))
+            area.addLine(to: CGPoint(x: first.x, y: size.height))
+            area.closeSubpath()
+            let accent = AppPalette.accent
+            context.fill(area, with: .linearGradient(
+                Gradient(colors: [accent.opacity(0.16), .clear]),
+                startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
+            ))
+            context.stroke(line, with: .color(accent),
+                           style: StrokeStyle(lineWidth: showsPrevious ? 2.25 : 2.5,
+                                              lineCap: .round, lineJoin: .round))
+            func dot(_ point: CGPoint, radius: CGFloat, color: Color) {
+                let circle = CGRect(x: point.x - radius, y: point.y - radius,
+                                    width: radius * 2, height: radius * 2)
+                context.fill(Path(ellipseIn: circle), with: .color(color))
             }
-
-            if let lastIndex = points.indices.last, let last = points.last {
-                PointMark(
-                    x: .value("Session", lastIndex),
-                    y: .value("Estimated 1RM", last.estimatedOneRepMax)
-                )
-                .symbol {
-                    ZStack {
-                        Circle()
-                            .fill(AppPalette.surface)
-                            .frame(width: 10, height: 10)
-                        Circle()
-                            .fill(AppPalette.accent)
-                            .frame(width: 6, height: 6)
-                    }
+            if showsPrevious {
+                for point in points.dropLast() {
+                    dot(point, radius: 2, color: accent.opacity(0.35))
                 }
             }
+            dot(last, radius: 5, color: showsPrevious ? accent.opacity(0.22) : AppPalette.surface)
+            dot(last, radius: 3, color: accent)
         }
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
-        .chartXScale(range: .plotDimension(padding: 6))
-        .chartYScale(domain: domain)
         .frame(maxWidth: .infinity)
-        .frame(height: 54)
+        .frame(height: showsPrevious ? 48 : 54)
+        .accessibilityHidden(true)
     }
 }

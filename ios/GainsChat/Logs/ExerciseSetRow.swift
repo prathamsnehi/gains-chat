@@ -16,7 +16,7 @@ struct SetHistoryTable: View {
         let months = Dictionary(grouping: sets) {
             Calendar.current.dateInterval(of: .month, for: $0.performedAt)?.start ?? $0.performedAt
         }
-        VStack(alignment: .leading, spacing: 18) {
+        LazyVStack(alignment: .leading, spacing: 18) {
             if sets.isEmpty {
                 EmptyStateView(
                     title: "No sets yet",
@@ -32,12 +32,12 @@ struct SetHistoryTable: View {
                     Text(month.formatted(.dateTime.month(.wide).year()))
                         .font(.headline)
                         .padding(.horizontal, 4)
-                    VStack(spacing: 0) {
+                    LazyVStack(spacing: 0) {
                         ForEach(rows) { set in
-                            if set.id != rows.first?.id {
-                                Divider()
+                            VStack(spacing: 0) {
+                                if set.id != rows.first?.id { Divider() }
+                                row(set, number: numbers[set.id])
                             }
-                            row(set, number: numbers[set.id])
                         }
                     }
                     .padding(.horizontal, 14)

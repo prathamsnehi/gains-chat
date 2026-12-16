@@ -250,11 +250,8 @@ struct BodyweightLogView: View {
     private func readingsList(points: [ChartPoint], samples: [BodyweightSample]) -> some View {
         let sampleByID = Dictionary(uniqueKeysWithValues: samples.map { ($0.id, $0) })
         let ordered = Array(points.reversed())
-        return VStack(spacing: 0) {
+        return LazyVStack(spacing: 0) {
             ForEach(ordered) { point in
-                if point.id != ordered.first?.id {
-                    Divider()
-                }
                 let sample = sampleByID[point.id]
                 HStack(spacing: 10) {
                     if editing, let sample {
@@ -299,6 +296,9 @@ struct BodyweightLogView: View {
                     }
                     .buttonStyle(TactileButtonStyle(pressedScale: 0.99, pressedOpacity: 0.82))
                     .disabled(sample == nil)
+                }
+                .overlay(alignment: .top) {
+                    if point.id != ordered.first?.id { Divider() }
                 }
                 .contextMenu {
                     if let sample {
