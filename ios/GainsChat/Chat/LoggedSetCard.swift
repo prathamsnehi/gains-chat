@@ -9,7 +9,6 @@ struct LoggedSetCard: View {
     var insight: ChatMessage.Insight?
     let chat: ChatStore
     var busy: Bool
-    var revealReady: Bool = true
     var edit: () -> Void
     var undo: () -> Void
 
@@ -26,7 +25,6 @@ struct LoggedSetCard: View {
         insight: ChatMessage.Insight?,
         chat: ChatStore,
         busy: Bool,
-        revealReady: Bool = true,
         edit: @escaping () -> Void,
         undo: @escaping () -> Void
     ) {
@@ -37,15 +35,9 @@ struct LoggedSetCard: View {
         self.insight = insight
         self.chat = chat
         self.busy = busy
-        self.revealReady = revealReady
         self.edit = edit
         self.undo = undo
         _displayedInsight = State(initialValue: insight)
-    }
-
-    private struct RevealKey: Equatable {
-        let messageID: String
-        let ready: Bool
     }
 
     var body: some View {
@@ -59,7 +51,7 @@ struct LoggedSetCard: View {
                         }
                     }
                     .frame(width: proxy.size.width, height: proxy.size.height)
-                    .task(id: RevealKey(messageID: messageID, ready: revealReady)) {
+                    .task(id: messageID) {
                         await playReveal(in: proxy.size)
                     }
                 }
@@ -255,7 +247,6 @@ struct LoggedSetCard: View {
 
     @MainActor
     private func playReveal(in size: CGSize) async {
-        guard revealReady else { return }
         snapshot = nil
         guard !Task.isCancelled, size.width > 0, size.height > 0 else { return }
         guard chat.consumeReveal(messageID) else { return }

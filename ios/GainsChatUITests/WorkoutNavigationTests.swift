@@ -23,10 +23,20 @@ final class WorkoutNavigationTests: XCTestCase {
 
         let reply = loggedSet(in: app, exerciseSuffix: suffix, load: "120 lb × 5")
         XCTAssertTrue(reply.waitForExistence(timeout: 5))
-        XCTAssertTrue(reply.buttons["Undo"].isHittable)
-        let gap = draft.frame.minY - reply.frame.maxY
-        XCTAssertGreaterThanOrEqual(gap, 0, "The reply should end above the composer.")
-        XCTAssertLessThan(gap, 50, "A full transcript should open at its bottom edge.")
+        func assertAtEnd() {
+            XCTAssertTrue(reply.buttons["Undo"].wait(for: \.isHittable, toEqual: true, timeout: 3))
+            let gap = draft.frame.minY - reply.frame.maxY
+            XCTAssertGreaterThanOrEqual(gap, 0, "The reply should end above the composer.")
+            XCTAssertLessThan(gap, 50, "A full transcript should stop at its last reply.")
+        }
+        assertAtEnd()
+        let transcript = app.scrollViews["chatTranscript"]
+        transcript.swipeDown()
+        XCTAssertGreaterThan(reply.frame.maxY, draft.frame.minY)
+        draft.tap()
+        assertAtEnd()
+        transcript.swipeUp(velocity: .fast)
+        assertAtEnd()
     }
 
     @MainActor
@@ -42,7 +52,7 @@ final class WorkoutNavigationTests: XCTestCase {
         var previous: XCUIElement?
         var previousY: CGFloat = 0
         var stacked = false
-        var lifted = false
+        var scrolled = false
         for index in 1...7 {
             // The test agent returns a consistently short clarification.
             let prompt = "Squat 2 sets \(run) \(index)"
@@ -53,26 +63,27 @@ final class WorkoutNavigationTests: XCTestCase {
             let bubble = app.staticTexts[prompt]
             XCTAssertTrue(bubble.waitForExistence(timeout: 5))
             let y = bubble.frame.minY
-            let top = app.navigationBars["Chat"].frame.maxY + 16 + 11
+            let top = app.navigationBars["Chat"].frame.maxY
             XCTAssertLessThan(bubble.frame.maxY, draft.frame.minY)
             if let previous {
-                if y > previousY {
-                    XCTAssertEqual(previous.frame.minY, previousY, accuracy: 3)
+                XCTAssertGreaterThanOrEqual(y, top)
+                if abs(previous.frame.minY - previousY) < 3 {
+                    XCTAssertGreaterThan(y, previousY)
                     XCTAssertTrue(previous.isHittable)
                     stacked = true
                 } else {
-                    // A lifted same-day turn can retain the 8-point separator at the scroll limit.
-                    XCTAssertGreaterThanOrEqual(y, top - 1)
-                    XCTAssertLessThanOrEqual(y, top + 8 + 1)
-                    lifted = true
+                    XCTAssertLessThan(previous.frame.minY, previousY)
+                    XCTAssertLessThan(draft.frame.minY - bubble.frame.maxY, 125,
+                                      "Short replies should not leave a screen of empty space.")
+                    scrolled = true
                 }
             }
-            if stacked && lifted { break }
+            if stacked && scrolled { break }
             previous = bubble
             previousY = y
         }
         XCTAssertTrue(stacked, "Short messages should keep the previous exchange visible.")
-        XCTAssertTrue(lifted, "A full transcript should move the new prompt to the top.")
+        XCTAssertTrue(scrolled, "A full transcript should scroll to show the latest exchange.")
     }
 
     @MainActor

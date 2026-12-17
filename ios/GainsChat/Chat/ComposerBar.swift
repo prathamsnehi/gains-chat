@@ -9,6 +9,8 @@ struct ComposerBar: View {
     var add: () -> Void
     var send: () -> Void
     var stop: () -> Void
+    var focusChanged: (Bool) -> Void = { _ in }
+    @FocusState private var draftFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var speech = DraftDictation()
     @State private var typingBeat: UInt = 0
@@ -32,6 +34,8 @@ struct ComposerBar: View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         VStack(alignment: .leading, spacing: 4) {
             TextField("Log a set or ask…", text: draftInput, axis: .vertical)
+                .focused($draftFocused)
+                .onChange(of: draftFocused, perform: focusChanged)
                 .accessibilityIdentifier("chatDraft")
                 .lineLimit(1...5)
                 .padding(.horizontal, 10)

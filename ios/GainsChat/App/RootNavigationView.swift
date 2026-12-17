@@ -20,6 +20,7 @@ struct RootNavigationView: View {
         SidebarDrawer(sidebarOpen: $sidebarOpen, canReveal: section == .chat,
                       menu: sidebar, content: sections)
             .background { KeyboardDismissal().allowsHitTesting(false) }
+            .scrollIndicators(.hidden)
             .tint(AppPalette.accent)
             .onChange(of: sidebarOpen) { sidebarHeadingFocused = $0 }
     }

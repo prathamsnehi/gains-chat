@@ -10,7 +10,6 @@ struct ChartRangePicker: View {
     var body: some View {
         if size.isAccessibilitySize {
             ScrollView(.horizontal) { controls }
-                .scrollIndicators(.hidden)
         } else {
             controls
         }
