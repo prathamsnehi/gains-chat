@@ -63,7 +63,9 @@ async function watch(sha, mode) {
   fetchHistory();
   if (receipts('beta', sha)[0]?.sha !== sha) throw Error('Missing verified beta snapshot');
   const app = baseline(sha);
-  console.log('Verified beta ' + sha + '. Personal TestFlight ' + app.version + ' (' + app.build + ') from ' + app.sha);
+  console.log('Verified beta ' + sha);
+  console.log((app.sha === sha ? 'Delivered to Personal TestFlight ' : 'No new app build. Personal TestFlight remains ') +
+    app.version + ' (' + app.build + ') from ' + app.sha);
 }
 
 async function ship() {

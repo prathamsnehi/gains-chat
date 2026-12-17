@@ -2,12 +2,16 @@
 
 ## Everyday work
 
-Start each `feat/` branch from current `origin/beta`. Use Node 24+, Git and the
-owner's GitHub CLI login. Test, prepare the version for app changes, update
-tester notes, commit and push. Run `./scripts/testflight` in the clean branch.
-It opens or reuses a beta PR, waits for checks, merges the tested head and
-watches the resulting beta push. A normal owner merge on GitHub works too.
-After the merge the cloud workflow continues if the initiating Mac goes offline.
+Use Node 24+, Git and the repository owner's authenticated GitHub CLI. For a
+normal change, the agent handles the entire beta release. If the user requests
+local work only, stop before pushing. For a draft only, open a draft targeting
+`beta` and stop before running the release helper, which marks drafts ready.
+
+1. Run `git fetch origin beta --tags` and `git switch --no-track -c feat/<name> origin/beta` with a descriptive branch name.
+2. Implement the change. For app changes, [choose one version bump](#choosing-the-app-version) and update `ios/TestFlight/WhatToTest.en-US.txt` with nonprivate test steps.
+3. Run the relevant tests. For release automation run `node --test scripts/release/*.test.mjs`. Review the diff, commit only intended files and run `git push -u origin HEAD`.
+4. Run `./scripts/testflight` from the clean feature checkout. A feature push alone starts no checks. The helper opens or reuses the beta PR, waits for CI, verifies the owner and tested head, squash-merges, then watches the beta workflow. Keep the helper running through the merge. After merge the cloud workflow continues independently.
+5. Report the PR link, verified beta SHA, delivery result and what to try. For a new app build, report the version and build number only after Personal access is verified. If the helper says `No new app build`, the displayed TestFlight version belongs to an earlier commit.
 
 | Change | After merge to beta | After owner promotion to main |
 | --- | --- | --- |
@@ -16,8 +20,22 @@ After the merge the cloud workflow continues if the initiating Mac goes offline.
 | Both | Verify chat first, then deliver app | Deploy production chat only |
 | Tests, documentation, tooling | Checks only | Checks only |
 
-Push workflows run the shared tests before deployment. Each compares against
-verified history, so a change awaiting delivery after a failure can still ship
+## How beta verifies a merge
+
+The PR runs `ios`, `functions` and `gains-core`. Its `beta-pr-<number>-tree-<hash>`
+job records the Git tree of the checkout GitHub tested, including the base changes.
+Squashing changes the commit ID even when all file contents match.
+
+On a beta push, open **Internal TestFlight → verify** to see the decision.
+The workflow checks the merged owner PR, the successful Test workflow for its
+head, all three job results and the recorded tree. If they match the beta
+checkout, `checks` is intentionally skipped. Missing metadata, a different tree
+or a GitHub lookup error causes a full test run. Failed fallback tests block
+delivery. Both paths still require the current beta head, owner authorization,
+version checks and applicable deployment verification. No manual skip is needed.
+
+The production chat workflow runs its own checks on main. Each release compares
+against verified history, so a change awaiting delivery after a failure can still ship
 with the next push. Release tags identify the precise Apple input. Protected
 `verified-app-<sha>-<build>`, `verified-beta-<sha>` and `verified-production-<sha>`
 tags record successful delivery. The initial baseline is the verified
