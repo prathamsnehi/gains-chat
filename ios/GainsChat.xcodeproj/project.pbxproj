@@ -91,7 +91,6 @@
 		CA88C59577694D1BA9025FAB /* ProgressOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7716E5BDAED146E1A6506FE9 /* ProgressOverview.swift */; };
 		19E1320112E04D49980D2C7F /* ExerciseTrend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */; };
 		A10000000000000000000031 /* RootNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* RootNavigationView.swift */; };
-		8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */; };
 		B4E9350A644B4B3D9A037376 /* SidebarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E9350A644B4B3D9A037375 /* SidebarButton.swift */; };
 		ACC12641D7B04C3D92102916 /* SidebarDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACC12641D7B04C3D92102915 /* SidebarDrawer.swift */; };
 		ACC12641D7B04C3D92102926 /* KeyboardDismissal.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACC12641D7B04C3D92102925 /* KeyboardDismissal.swift */; };
@@ -154,7 +153,6 @@
 		7716E5BDAED146E1A6506FE9 /* ProgressOverview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressOverview.swift; sourceTree = "<group>"; };
 		15778DAF40BC45F7B45FD179 /* ExerciseTrend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseTrend.swift; sourceTree = "<group>"; };
 		A10000000000000000000016 /* RootNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootNavigationView.swift; sourceTree = "<group>"; };
-		DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarBackdrop.swift; sourceTree = "<group>"; };
 		B4E9350A644B4B3D9A037375 /* SidebarButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarButton.swift; sourceTree = "<group>"; };
 		ACC12641D7B04C3D92102915 /* SidebarDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarDrawer.swift; sourceTree = "<group>"; };
 		ACC12641D7B04C3D92102925 /* KeyboardDismissal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardDismissal.swift; sourceTree = "<group>"; };
@@ -215,7 +213,6 @@
 				AC46B7259A5D4485A7349A00 /* ExerciseEmptyState.swift */,
 				A1000000000000000000000C /* GainsChatApp.swift */,
 				A10000000000000000000016 /* RootNavigationView.swift */,
-				DF3AFC4B703449E68BECA8C6 /* SidebarBackdrop.swift */,
 				B4E9350A644B4B3D9A037375 /* SidebarButton.swift */,
 				ACC12641D7B04C3D92102915 /* SidebarDrawer.swift */,
 				ACC12641D7B04C3D92102925 /* KeyboardDismissal.swift */,
@@ -526,7 +523,6 @@
 				BD30A645C9D74A77AA103A10 /* ExerciseDataButtons.swift in Sources */,
 				A10000000000000000000099 /* SettingsExerciseRow.swift in Sources */,
 				A10000000000000000000031 /* RootNavigationView.swift in Sources */,
-				8943F824DA1A493DBC49D035 /* SidebarBackdrop.swift in Sources */,
 				B4E9350A644B4B3D9A037376 /* SidebarButton.swift in Sources */,
 				ACC12641D7B04C3D92102916 /* SidebarDrawer.swift in Sources */,
 				ACC12641D7B04C3D92102926 /* KeyboardDismissal.swift in Sources */,
@@ -605,7 +601,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.0.2;
+				MARKETING_VERSION = 3.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -631,7 +627,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.0.2;
+				MARKETING_VERSION = 3.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -658,7 +654,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.0.2;
+				MARKETING_VERSION = 3.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blackmaskexe.gainschat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

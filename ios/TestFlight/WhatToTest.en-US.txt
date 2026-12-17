@@ -1,3 +1,3 @@
-Tap outside the keyboard in Chat and Log and check that your draft stays put. Try opening and closing the sidebar with quick taps, slow drags and flicks. Scroll long conversations, exercise histories and Progress cards. Refresh iCloud status in Settings and check that the card stays still.
+Scroll up in a long chat, then tap the message field. Check that the newest reply slides into view and the conversation stays visible behind the composer. Drag to dismiss the keyboard, reopen it and send several short messages. Check that scrolling stops at the last reply. Try the plain sidebar and scroll through Logs and Progress without scroll bars.
 
 Your workout log still uses your real iCloud data.

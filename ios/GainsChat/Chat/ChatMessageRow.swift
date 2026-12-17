@@ -7,7 +7,6 @@ struct ChatMessageRow: View {
     let chat: ChatStore
     let busy: Bool
     let isLast: Bool
-    var revealReady: Bool = true
     var isLatestTurn: Bool = true
     @State private var editing: LiftRecord?
     @State private var showAllHistory = false
@@ -48,7 +47,6 @@ struct ChatMessageRow: View {
                             insight: message.insight,
                             chat: chat,
                             busy: busy,
-                            revealReady: revealReady,
                             edit: { editing = set },
                             undo: { chat.undo(message) }
                         )

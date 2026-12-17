@@ -27,7 +27,7 @@ struct SidebarDrawer<Menu: View, Content: View>: View {
                 menu
                     .frame(width: width)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .background { SidebarBackdrop().ignoresSafeArea(edges: .vertical) }
+                    .background { AppPalette.surface.ignoresSafeArea(edges: .vertical) }
                     .opacity(reduceMotion ? (sidebarOpen ? 1 : 0) : (0.45 + 0.55 * clamped))
                     .offset(x: reduceMotion ? 0 : -sidebarDirection * width * 0.14 * (1 - clamped))
                     .allowsHitTesting(sidebarOpen)

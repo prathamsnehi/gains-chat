@@ -3,129 +3,90 @@ import SwiftUI
 struct ChatTranscript: View {
     @ObservedObject var chat: ChatStore
     let training: TrainingStore
+    let composerFocused: Bool
     var prefill: ((String) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var arrivedID: String?
-    @State private var liftingID: String?
-    @State private var inFlight = false
-    @State private var visibleStart: Int?
     @State private var needsInitialScroll: Bool
-    @Namespace private var viewportSpace
     @Namespace private var transcriptEnd
 
-    private let liftThreshold: CGFloat = 0.65
     private let inset = AppMetrics.inset
-    private let liftDuration = 0.42
 
-    init(chat: ChatStore, training: TrainingStore, prefill: ((String) -> Void)? = nil) {
+    init(chat: ChatStore, training: TrainingStore, composerFocused: Bool, prefill: ((String) -> Void)? = nil) {
         self.chat = chat
+        self.composerFocused = composerFocused
         self.training = training
         self.prefill = prefill
-        _arrivedID = State(initialValue: chat.messages.last { $0.role == .user }?.id)
         _needsInitialScroll = State(initialValue: !chat.messages.isEmpty)
     }
 
     var body: some View {
         let messages = chat.messages
         let start = messages.lastIndex { $0.role == .user } ?? messages.endIndex
-        let historyEnd = min(visibleStart ?? start, start)
         let turn = messages[start...]
-        let prompt = turn.first
-        let sending = prompt?.id != arrivedID
-        let measuring = sending && liftingID != prompt?.id
 
-        GeometryReader { viewport in
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            rows(messages[..<historyEnd], in: messages)
-                        }
-                        if let prompt {
-                            // Keep recent exchanges together so lazy height estimates can't move
-                            // the visible conversation as each new message arrives.
-                            VStack(alignment: .leading, spacing: 0) {
-                                rows(messages[historyEnd..<start], in: messages)
-                                if start > 0 {
-                                    if !Calendar.current.isDate(messages[start - 1].createdAt, inSameDayAs: prompt.createdAt) {
-                                        dayDivider(for: prompt.createdAt)
-                                    } else {
-                                        Color.clear.frame(height: 8)
-                                    }
-                                }
-                                VStack(alignment: .leading, spacing: 12) {
-                                    SentMessageBubble(text: prompt.text)
-                                        .opacity(sending ? 0 : 1)
-                                        .scaleEffect(sending && !reduceMotion ? 0.94 : 1, anchor: .bottomTrailing)
-                                        .onGeometryChange(for: CGRect?.self) { [viewportSpace] geometry in
-                                            measuring ? geometry.frame(in: .named(viewportSpace)) : nil
-                                        } action: { frame in
-                                            guard let frame, arrivedID != prompt.id else { return }
-                                            place(prompt.id, at: start, frame: frame, height: viewport.size.height)
-                                        }
-                                    replies(turn.dropFirst(), sending: sending)
-                                        .opacity(sending ? 0 : 1)
-                                        .offset(y: sending ? 8 : 0)
-                                        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: sending)
-                                }
-                                .padding(.vertical, inset)
-                                .id(prompt.id)
-                            }
-                            .frame(minHeight: visibleStart == nil ? nil : viewport.size.height, alignment: .top)
-                        }
-                        Color.clear
-                            .frame(height: 1)
-                            .id(transcriptEnd)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        rows(messages[..<start], in: messages)
                     }
-                    .padding(.horizontal, inset)
-                    .background {
-                        // Lazy history can revise its height on launch. Retry the bottom
-                        // anchor locally without feeding each measurement through the transcript.
-                        if needsInitialScroll {
-                            GeometryReader { content in
-                                Color.clear.task(id: content.size.height) {
-                                    guard content.size.height > 0, !Task.isCancelled else { return }
-                                    proxy.scrollTo(transcriptEnd, anchor: .bottom)
-                                    try? await Task.sleep(for: .milliseconds(150))
-                                    if !Task.isCancelled { needsInitialScroll = false }
-                                }
+                    if let prompt = turn.first {
+                        if start > 0 {
+                            if !Calendar.current.isDate(messages[start - 1].createdAt, inSameDayAs: prompt.createdAt) {
+                                dayDivider(for: prompt.createdAt)
+                            } else {
+                                Color.clear.frame(height: 8)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 12) {
+                            SentMessageBubble(text: prompt.text)
+                            replies(turn.dropFirst())
+                        }
+                        .padding(.vertical, inset)
+                        .id(prompt.id)
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    }
+                    Color.clear.frame(height: 1).id(transcriptEnd)
+                }
+                .padding(.horizontal, inset)
+                .background {
+                    // Lazy history can revise its height on launch. Retry the bottom
+                    // anchor locally without feeding each measurement through the transcript.
+                    if needsInitialScroll {
+                        GeometryReader { content in
+                            Color.clear.task(id: content.size.height) {
+                                guard content.size.height > 0, !Task.isCancelled else { return }
+                                proxy.scrollTo(transcriptEnd, anchor: .bottom)
+                                try? await Task.sleep(for: .milliseconds(150))
+                                if !Task.isCancelled { needsInitialScroll = false }
                             }
                         }
                     }
                 }
-                .coordinateSpace(name: viewportSpace)
-                .scrollDismissesKeyboard(.interactively)
-                .overlay {
-                    if messages.isEmpty { welcome }
-                    if let prompt, liftingID == prompt.id, !reduceMotion {
-                        // Animate in viewport coordinates, independent of the length of the previous reply.
-                        SentMessageBubble(text: prompt.text)
-                            .opacity(inFlight ? 1 : 0)
-                            .animation(.easeOut(duration: 0.08), value: inFlight)
-                            .scaleEffect(inFlight ? 1 : 0.86, anchor: .trailing)
-                            .frame(maxHeight: .infinity, alignment: inFlight ? .top : .bottom)
-                            .padding(inset)
-                            .clipped()
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                            .transition(.identity)
-                    }
-                }
-                .task(id: liftingID) {
-                    guard let liftingID else { return }
-                    await present(liftingID, using: proxy)
-                }
-                .onChange(of: messages.last?.id) { _ in
-                    needsInitialScroll = false
-                    if messages.isEmpty { visibleStart = nil }
-                    guard let last = messages.last, case .form = last.attachment else { return }
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
-                        proxy.scrollTo(last.id, anchor: .bottom)
-                    }
-                }
-
             }
+            // Focus also covers hardware keyboards. Recheck the anchor after a software
+            // keyboard changes the safe area, without following every interactive drag.
+            .onChange(of: composerFocused) { focused in
+                if focused { scrollToEnd(proxy, duration: 0.25) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                if composerFocused { scrollToEnd(proxy, duration: 0.25) }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .overlay { if messages.isEmpty { welcome } }
+            .accessibilityIdentifier("chatTranscript")
+            .onChange(of: messages.last?.id) { _ in
+                scrollToEnd(proxy, duration: 0.28)
+            }
+        }
+    }
+
+    private func scrollToEnd(_ proxy: ScrollViewProxy, duration: Double) {
+        needsInitialScroll = false
+        guard !chat.messages.isEmpty else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: duration)) {
+            proxy.scrollTo(transcriptEnd, anchor: .bottom)
         }
     }
 
@@ -155,7 +116,6 @@ struct ChatTranscript: View {
                     chat: chat,
                     busy: busy,
                     isLast: item.id == all.last?.id,
-                    revealReady: true,
                     isLatestTurn: false
                 )
                 .padding(.top, first ? inset : gap)
@@ -193,50 +153,7 @@ struct ChatTranscript: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func place(_ id: String, at index: Int, frame: CGRect, height: CGFloat) {
-        let occupied = max(0, frame.minY - inset)
-        if occupied > 0 && (occupied >= height * liftThreshold || frame.maxY > height - inset) {
-            inFlight = false
-            visibleStart = index
-            liftingID = id
-        } else {
-            liftingID = nil
-            inFlight = false
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { arrivedID = id }
-        }
-    }
-
-    private func present(_ id: String, using proxy: ScrollViewProxy) async {
-        guard !reduceMotion else {
-            proxy.scrollTo(id, anchor: .top)
-            arrivedID = id
-            inFlight = false
-            liftingID = nil
-            return
-        }
-
-        let lift = Animation.timingCurve(0.28, 0.68, 0.20, 1, duration: liftDuration)
-        let move = {
-            inFlight = true
-            proxy.scrollTo(id, anchor: .top)
-        }
-        let finish = {
-            guard liftingID == id else { return }
-            arrivedID = id
-            inFlight = false
-            liftingID = nil
-        }
-
-        if #available(iOS 17, *) {
-            withAnimation(lift, completionCriteria: .logicallyComplete, move, completion: finish)
-        } else {
-            withAnimation(lift, move)
-            try? await Task.sleep(for: .seconds(liftDuration))
-            if !Task.isCancelled { finish() }
-        }
-    }
-
-    private func replies(_ messages: ArraySlice<ChatMessage>, sending: Bool) -> some View {
+    private func replies(_ messages: ArraySlice<ChatMessage>) -> some View {
         let streamingText = messages.last.map { $0.attachment == nil && !$0.text.isEmpty } ?? false
         return VStack(alignment: .leading, spacing: 14) {
             ForEach(messages) { message in
@@ -246,7 +163,6 @@ struct ChatTranscript: View {
                     chat: chat,
                     busy: chat.activity != nil,
                     isLast: message.id == messages.last?.id,
-                    revealReady: !sending,
                     isLatestTurn: true
                 )
                 .id(message.id)

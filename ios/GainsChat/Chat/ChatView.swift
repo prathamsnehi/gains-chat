@@ -5,17 +5,15 @@ struct ChatView: View {
     @ObservedObject var chat: ChatStore
     let training: TrainingStore
     var openSidebar: () -> Void
+    @State private var composerFocused = false
     @State private var draft = ""
     @State private var presentedUndo: ChatMessage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                ChatTranscript(chat: chat, training: training, prefill: { draft = $0 })
-                    .clipped()
-                composer
-            }
+            ChatTranscript(chat: chat, training: training, composerFocused: composerFocused, prefill: { draft = $0 })
+            .safeAreaInset(edge: .bottom, spacing: 0) { composer }
             .background(LinearGradient(colors: [AppPalette.accent.opacity(0.08), AppPalette.canvas],
                                        startPoint: .topTrailing, endPoint: .center))
             .navigationTitle("Chat")
@@ -62,17 +60,12 @@ struct ChatView: View {
                 errorBanner(message)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
-            ComposerBar(text: $draft, busy: chat.activity != nil, add: chat.openForm, send: submit, stop: chat.stop)
+            ComposerBar(text: $draft, busy: chat.activity != nil, add: chat.openForm, send: submit, stop: chat.stop,
+                        focusChanged: { composerFocused = $0 })
         }
         .padding(.horizontal)
         .padding(.top, 8)
         .padding(.bottom, 6)
-        .background(alignment: .bottom) {
-            LinearGradient(colors: [AppPalette.canvas.opacity(0), AppPalette.canvas.opacity(0.82), AppPalette.canvas],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-        }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: chat.error)
     }
 
