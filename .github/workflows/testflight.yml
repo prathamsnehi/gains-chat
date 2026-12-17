@@ -12,12 +12,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      reuse: ${{ steps.pr.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: pr
+        name: Compare beta with the tested PR tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/checks.mjs
+
   checks:
+    needs: verify
+    if: needs.verify.outputs.reuse != 'true'
     uses: ./.github/workflows/test.yml
 
   validate:
-    needs: checks
-    if: github.ref == 'refs/heads/beta' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    needs: [verify, checks]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && needs.verify.outputs.reuse == 'true')) &&
+      github.ref == 'refs/heads/beta' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-24.04
     environment: testflight
     permissions:
@@ -50,7 +73,8 @@ jobs:
 
   backend:
     needs: validate
-    if: needs.validate.outputs.backend == 'true'
+    if: >-
+      !cancelled() && needs.validate.result == 'success' && needs.validate.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     environment: testflight
     timeout-minutes: 25

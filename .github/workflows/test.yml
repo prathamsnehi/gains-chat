@@ -1,9 +1,6 @@
 name: Test
 
 on:
-  push:
-    branches-ignore: [main, beta]
-    tags-ignore: ["**"]
   pull_request:
   workflow_call:
 
@@ -29,11 +26,16 @@ jobs:
 
   functions:
     runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ steps.snapshot.outputs.tree }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
+      - id: snapshot
+        if: github.event_name == 'pull_request' && github.base_ref == 'beta'
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -47,6 +49,15 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node scripts/release/gate.mjs pr
 
+  # Keep the tested merge tree in the run's job metadata after the PR ref disappears.
+  snapshot:
+    if: github.event_name == 'pull_request' && github.base_ref == 'beta'
+    needs: functions
+    name: beta-pr-${{ github.event.number }}-tree-${{ needs.functions.outputs.tree }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Recorded the tested checkout for beta verification"
+
   ios:
     runs-on: macos-latest
     timeout-minutes: 40
@@ -56,22 +67,26 @@ jobs:
         run: |
           xcodebuild -version
           swift --version
-      - name: Test GainsCore with the Apple toolchain
-        working-directory: ios/GainsCore
-        run: swift test
-      - name: Test Gains Chat on the iOS Simulator
+      - name: Start the simulator while the tests build
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
           print(next(d["udid"] for runtime in sorted(devices, reverse=True) if "iOS" in runtime
                      for d in devices[runtime] if d["name"].startswith("iPhone")))')
+          echo "DEVICE_ID=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" || echo "Let xcodebuild manage simulator startup"
+      - name: Test GainsCore with the Apple toolchain
+        working-directory: ios/GainsCore
+        run: swift test
+      - name: Test Gains Chat on the iOS Simulator
+        run: |
           xcodebuild \
             -project ios/GainsChat.xcodeproj \
             -scheme GainsChat \
             -configuration Debug \
             -sdk iphonesimulator \
-            -destination "platform=iOS Simulator,id=$device" \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -parallel-testing-enabled NO \
             test
